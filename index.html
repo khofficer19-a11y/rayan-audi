@@ -741,7 +741,13 @@ async function startCamera() {
   });
   setTimeout(() => {
     if (camOn || attempt !== camTry) return;
-    const stage = camStage; stopCamera();
+    const stage = camStage;
+    const pc = camConn && camConn.peerConnection;
+    const ice = pc ? pc.iceConnectionState : 'none', replied = !!(pc && pc.remoteDescription);
+    log('camera timeout: stage ' + stage + ', replied ' + replied + ', ice ' + ice);
+    stopCamera();
+    if (stage === 1 && !replied) { camMessage('Camera ' + code + ' is online but did not reply. On the old phone, close the camera page, open it again, tap Start camera, and keep the screen on.'); return; }
+    if (stage === 1 && replied) { camMessage('Camera replied, but this network blocks the video link (' + ice + '). Put both devices on the same Wi-Fi, turn off VPN and the browser shield for this site, then try again.'); return; }
     camMessage(stage < 1 ? 'Could not reach the camera service. Is this device on the internet?'
       : stage < 2 ? 'Camera ' + code + ' did not answer. On the old phone the camera page must be open, started, and say "Waiting for Rayan’s app". Keep its screen on (use 🌙 Dark, not the power button).'
       : 'Camera found, but the video could not get through. Put both devices on the same Wi-Fi and try again.');
