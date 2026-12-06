@@ -45,9 +45,27 @@
   .gauge .small { font-size:12px; color:var(--dim); margin-top:4px; }
   .modes { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
   .modes button { padding:10px 4px; font-size:14px; }
+  #tiltBtn.on { background:#3aa0ff; border-color:#3aa0ff; color:#000; }
+  #homeBtn.on { background:var(--green); border-color:var(--green); color:#000; }
   #driftBtn.on { background:var(--amber); border-color:var(--amber); color:#000; }
   #stopBtn { flex:1; min-height:60px; background:#2a0d10; border:2px solid var(--red); color:#fff; font-size:22px; font-weight:800; border-radius:18px; }
   .row { display:flex; gap:6px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .grid3 button { padding:8px 2px; font-size:13px; white-space:nowrap; overflow:hidden; }
+  .middle { overflow:hidden; }
+  @media (max-height:460px) {
+    #app { padding:6px 10px; gap:6px; }
+    header button { padding:6px 10px; }
+    .middle { gap:6px; }
+    .modes button { padding:7px 2px; font-size:13px; }
+    #stopBtn { min-height:38px; height:38px; font-size:18px; flex:0 0 auto; }
+    .grid3 button { padding:6px 2px; font-size:12px; }
+    #dashboard { padding:4px 8px 6px !important; }
+    .dash-gauge { max-width:96px !important; }
+    .dash-speed { font-size:24px !important; }
+    .dash-steer { margin-top:4px !important; }
+    .dash-tilt { margin-top:4px !important; }
+  }
   .row button { flex:1; padding:10px 4px; font-size:14px; }
 
   #banner { display:none; background:#3a1d00; border:1px solid var(--amber); color:#ffd59a; padding:10px 12px; border-radius:12px; font-size:14px; }
@@ -103,8 +121,11 @@
         <button data-mode="turbo">Turbo</button>
       </div>
       <button id="stopBtn">STOP</button>
-      <div class="row">
+      <div class="grid3">
+        <button id="homeBtn">↩ Return</button>
+        <button id="startBtn">📍 Start</button>
         <button id="driftBtn">🔥 Drift</button>
+        <button id="tiltBtn">📱 Tilt</button>
         <button id="lightBtn">💡 Light</button>
         <button id="calBtn">🎯 Center</button>
       </div>
@@ -126,6 +147,8 @@
 
     <div class="slider-row">Steering amount <input type="range" id="steerPct" min="40" max="100" step="5"><span id="steerPctVal"></span></div>
     <div class="slider-row">Steering trim <input type="range" id="trim" min="-30" max="30" step="1"><span id="trimVal"></span></div>
+    <div class="slider-row">Return speed <input type="range" id="homeSpeed" min="20" max="60" step="5"><span id="homeSpeedVal"></span></div>
+    <div class="slider-row">Tilt meter: <button id="levelBtn" style="flex:0;white-space:nowrap">Car is flat now = 0°</button> <label class="chk"><input type="checkbox" id="swapTilt"> Swap front/side</label></div>
     <div class="slider-row">Coast when you let go <input type="checkbox" id="coast" style="flex:0"></div>
 
     <div class="row" style="margin-top:10px">
@@ -150,13 +173,14 @@ const MOTOR_TYPES = {
 };
 const MODES = { slow:35, normal:65, turbo:100 };
 const LED_PORT = 0x32;
+const TILT_PORT = 0x63;   // Technic Hub built-in tilt sensor
 const LED_COLORS = [ [9,'red'], [6,'green'], [3,'blue'], [10,'white'], [7,'yellow'], [1,'pink'], [0,'off'] ];
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- saved settings ----
-const DEFAULTS = { roles:{}, invert:{}, mode:'normal', steerPct:90, trim:0, coast:false, drift:false };
+const DEFAULTS = { roles:{}, invert:{}, mode:'normal', steerPct:90, trim:0, coast:false, drift:false, homeSpeed:35, tiltZero:{a:0,b:0}, swapTilt:false };
 let cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('rayanAudi') || '{}'));
 for (const k in cfg.roles) if (cfg.roles[k] === 'drive') cfg.roles[k] = 'front';   // old setting
 const save = () => localStorage.setItem('rayanAudi', JSON.stringify(cfg));
@@ -172,6 +196,10 @@ let ledIndex = 0;
 let input = { touchDrive:0, touchSteer:0, keyDrive:0, keySteer:0 };
 let sent = { front:null, rear:null, steer:null };
 let busy = false;
+let tilt = null;               // raw hub tilt {a, b}
+let tiltSteer = false, phoneSteer = 0;
+// return-to-start
+let path = [], recording = false, returning = false, homeRef = null, subscribedRef = null, homeProgress = 0;
 
 function log(msg) {
   const el = $('log');
@@ -212,7 +240,8 @@ function onNotify(e) {
     renderPorts();
   } else if (type === 0x45) {                // port value
     const p = dv.getUint8(3);
-    if (dv.byteLength >= 8) pos[p] = dv.getInt32(4, true);
+    if (p === TILT_PORT) { if (dv.byteLength >= 10) tilt = { a: dv.getInt16(6, true), b: dv.getInt16(8, true) }; }
+    else if (dv.byteLength >= 8) pos[p] = dv.getInt32(4, true);
   } else if (type === 0x01) {                // hub property
     if (dv.getUint8(3) === 0x06 && dv.getUint8(4) === 0x06) { battery = dv.getUint8(5); showBattery(); }
   } else if (type === 0x05) {
@@ -241,19 +270,20 @@ async function connect() {
     ch = await service.getCharacteristic(CHAR);
     await ch.startNotifications();
     ch.addEventListener('characteristicvaluechanged', onNotify);
-    ports = {}; pos = {}; steerCal = null; sent = { front:null, rear:null, steer:null };
+    ports = {}; pos = {}; steerCal = null; tilt = null; path = []; recording = false; returning = false; subscribedRef = null; sent = { front:null, rear:null, steer:null };
     setStatus('Connected: ' + (device.name || 'hub'), 'ok');
     $('banner').style.display = 'none';
     $('connBtn').textContent = 'Disconnect';
     $('connBtn').classList.remove('primary');
     send([0x01, 0x06, 0x02]);              // battery updates on
+    subscribe(TILT_PORT, 0);               // tilt sensor on
     setLed(LED_COLORS[ledIndex][0]);
     try { await navigator.wakeLock?.request('screen'); } catch (_) {}
     await sleep(800);                       // hub reports its motors
     renderPorts();
     if (!Object.keys(ports).some(p => MOTOR_TYPES[ports[p]])) log('no motors reported yet');
     if (portsWithRole('steer').length) calibrate();
-    else if (!portsWithRole('front').length && !portsWithRole('rear').length) openSettings();
+    else { setStart(); if (!portsWithRole('front').length && !portsWithRole('rear').length) openSettings(); }
   } catch (e) {
     log('connect failed: ' + e.name + ': ' + e.message);
     const b = $('banner'); b.style.display = 'block';
@@ -264,7 +294,7 @@ async function connect() {
   }
 }
 function onDisconnected() {
-  ch = null; ports = {}; steerCal = null; battery = null; calibrating = false;
+  ch = null; ports = {}; steerCal = null; battery = null; calibrating = false; returning = false; recording = false; subscribedRef = null; tilt = null;
   setStatus('Not connected'); showBattery(); renderPorts();
   $('connBtn').textContent = 'Connect'; $('connBtn').classList.add('primary');
   log('disconnected');
@@ -304,6 +334,7 @@ async function calibrate() {
     log('steering range ' + Math.round(steerCal.range * 2) + '°');
     motorGoto(p, steerCal.center + cfg.trim);
     setStatus('Ready: ' + (device?.name || 'hub'), 'ok');
+    setStart();
   }
   sent.steer = null;
   calibrating = false;
@@ -322,14 +353,20 @@ function pick(...vals) { for (const v of vals) if (v) return v; return 0; }
 async function tick() {
   const gp = gamepadValues();
   const drive = pick(input.touchDrive, input.keyDrive, gp.drive);
-  const steer = pick(input.touchSteer, input.keySteer, gp.steer);
+  const steer = pick(input.touchSteer, input.keySteer, tiltSteer ? phoneSteer : 0, gp.steer);
   const max = MODES[cfg.mode];
   const speed = Math.round(drive * max);
-  Dashboard.update({ speed, drive, steer, mode:cfg.mode, drift:cfg.drift, battery, connected:!!ch, calibrating });
+  const t = carTilt();
+  Dashboard.update({ speed: returning ? -cfg.homeSpeed : speed, drive, steer, mode:cfg.mode, drift:cfg.drift, battery, connected:!!ch, calibrating,
+                     pitch: t ? t.pitch : null, roll: t ? t.roll : null, returning, homeProgress, recording, pathLength: path.length });
 
   if (!ch || busy || calibrating) return;
+  // touching the controls while returning = take over
+  if (returning) { if (Math.abs(drive) > 0.2) { returning = false; log('return cancelled by driver'); } else return; }
   busy = true;
   try {
+    const ref = refPort();
+    if (ref !== undefined && ref !== subscribedRef) { subscribe(ref, 2); subscribedRef = ref; }
     // drift = rear-wheel drive: front motor spins free, rear motor does all the work
     const front = cfg.drift ? 'free' : speed;
     const drivePorts = (role, value) => {
@@ -347,12 +384,108 @@ async function tick() {
       const target = Math.round(steerCal.center + cfg.trim + steer * amount * steerCal.dir * (cfg.invert[sp] ? -1 : 1));
       if (sent.steer === null || Math.abs(target - sent.steer) >= 2) { motorGoto(sp, target); sent.steer = target; }
     }
+    if (recording) record();
     await queue;
   } finally { busy = false; }
 }
 setInterval(tick, 50);
 
+// ---- tilt (hub sensor) ----
+function carTilt() {
+  if (!tilt) return null;
+  let a = tilt.a - cfg.tiltZero.a, b = tilt.b - cfg.tiltZero.b;
+  return cfg.swapTilt ? { pitch: b, roll: a } : { pitch: a, roll: b };
+}
+let tiltWarned = false;
+setInterval(() => {
+  const t = carTilt();
+  const danger = t && (Math.abs(t.roll) > 35 || Math.abs(t.pitch) > 40);
+  if (danger && !tiltWarned) { navigator.vibrate?.([200, 100, 200]); setLed(9); }
+  if (!danger && tiltWarned && ch) setLed(LED_COLORS[ledIndex][0]);
+  tiltWarned = !!danger;
+}, 200);
+
+// ---- phone tilt steering ----
+addEventListener('deviceorientation', e => {
+  const angle = (screen.orientation && screen.orientation.angle) || 0;
+  let v = angle === 90 ? e.beta : angle === 270 ? -e.beta : e.gamma;   // left/right tilt for how the phone is held
+  if (v == null) return;
+  if (Math.abs(v) < 3) v = 0;
+  phoneSteer = Math.max(-1, Math.min(1, v / 30));
+});
+
+// ---- return to start ----
+// Remembers the route as pieces: "steering angle X while the wheel motor turned from A to B".
+// Going home = the same pieces backwards, each driven in reverse until the wheel motor is back at A.
+const refPort = () => portsWithRole('rear')[0] ?? portsWithRole('front')[0];
+function steerOffsetNow() {
+  const sp = portsWithRole('steer')[0];
+  if (sp === undefined || !steerCal || sent.steer === null) return 0;
+  return sent.steer - steerCal.center - cfg.trim;
+}
+function record() {
+  homeRef = refPort();
+  const cur = pos[homeRef];
+  if (homeRef === undefined || cur === undefined) return;
+  const off = steerOffsetNow(), last = path[path.length - 1];
+  if (!last || Math.abs(off - last.steer) > 4) {
+    if (last && Math.abs(last.end - last.start) < 3) path.pop();      // drop tiny pieces
+    path.push({ steer: off, start: last ? last.end : cur, end: cur });
+    if (path.length > 3000) path.shift();
+  } else last.end = cur;
+}
+function setStart() {
+  if (!ch) return;
+  path = []; recording = true; homeProgress = 0;
+  log('start point saved');
+  flash($('startBtn'), '✓ Saved');
+}
+function driveAll(speed) {
+  for (const p of [...portsWithRole('front'), ...portsWithRole('rear')]) motorSpeed(p, cfg.invert[p] ? -speed : speed);
+}
+async function returnHome() {
+  if (returning) { returning = false; return; }          // tap again = stop
+  const ref = homeRef ?? refPort();
+  const total = path.reduce((n, s) => n + Math.abs(s.end - s.start), 0);
+  if (!ch || ref === undefined || total < 10) { flash($('homeBtn'), 'No route yet'); return; }
+  returning = true; recording = false; homeProgress = 0;
+  $('homeBtn').classList.add('on'); $('homeBtn').textContent = '■ Stop';
+  const sp = portsWithRole('steer')[0];
+  const inv = cfg.invert[ref] ? -1 : 1;
+  let done = 0, lastDir = 0, lastSpeed = null;
+  setStatus('Going back to start…', 'warn');
+  for (let i = path.length - 1; i >= 0 && returning; i--) {
+    const seg = path[i], delta = seg.end - seg.start;
+    if (Math.abs(delta) < 3) continue;
+    const dir = -Math.sign(delta);                         // which way the wheel motor must turn
+    if (dir !== lastDir && lastDir !== 0) { driveAll(0); lastSpeed = 0; await sleep(250); }
+    if (sp !== undefined && steerCal) { motorGoto(sp, steerCal.center + cfg.trim + seg.steer); if (dir !== lastDir) await sleep(250); }
+    lastDir = dir;
+    let lastPos = pos[ref], stillSince = Date.now();
+    while (returning) {
+      const left = (seg.start - pos[ref]) * dir;           // degrees still to go in this piece
+      if (left <= 2) break;
+      const spd = Math.round(dir * inv * (left < 60 && i === 0 ? Math.max(18, cfg.homeSpeed / 2) : cfg.homeSpeed));
+      if (spd !== lastSpeed) { driveAll(spd); lastSpeed = spd; }
+      await sleep(25);
+      if (pos[ref] !== lastPos) { lastPos = pos[ref]; stillSince = Date.now(); }
+      else if (Date.now() - stillSince > 1500) { returning = false; log('return stopped: car is blocked'); setStatus('Blocked - return stopped', 'warn'); }
+      homeProgress = Math.min(99, Math.round((done + Math.abs(delta) - Math.max(0, left)) / total * 100));
+    }
+    done += Math.abs(delta);
+  }
+  driveAll(0);
+  if (sp !== undefined && steerCal) motorGoto(sp, steerCal.center + cfg.trim);
+  const arrived = returning;
+  returning = false; sent = { front:null, rear:null, steer:null };
+  $('homeBtn').classList.remove('on'); $('homeBtn').textContent = '↩ Return';
+  if (arrived) { homeProgress = 100; setStatus('Parked at start 🅿', 'ok'); navigator.vibrate?.(300); }
+  path = []; recording = true;                           // keep remembering from here
+}
+function flash(btn, text) { const old = btn.textContent; btn.textContent = text; setTimeout(() => btn.textContent = old, 1200); }
+
 function stopAll() {
+  returning = false;
   input.touchDrive = input.keyDrive = 0;
   for (const p of [...portsWithRole('front'), ...portsWithRole('rear')]) motorSpeed(p, 0);
   sent.front = sent.rear = 0;
@@ -397,6 +530,13 @@ function renderDrift() { $('driftBtn').classList.toggle('on', cfg.drift); }
 $('driftBtn').addEventListener('click', () => { cfg.drift = !cfg.drift; save(); renderDrift(); sent = { front:null, rear:null, steer:null }; });
 $('connBtn').addEventListener('click', connect);
 $('stopBtn').addEventListener('click', stopAll);
+$('homeBtn').addEventListener('click', returnHome);
+$('startBtn').addEventListener('click', setStart);
+$('tiltBtn').addEventListener('click', async () => {
+  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (_) {}
+  tiltSteer = !tiltSteer; $('tiltBtn').classList.toggle('on', tiltSteer);
+});
+$('levelBtn').addEventListener('click', () => { if (tilt) { cfg.tiltZero = { a:tilt.a, b:tilt.b }; save(); flash($('levelBtn'), 'Done ✓'); } });
 $('calBtn').addEventListener('click', calibrate);
 $('calBtn2').addEventListener('click', calibrate);
 $('lightBtn').addEventListener('click', () => {
@@ -423,6 +563,9 @@ function bindSlider(id, key, fmt) {
 }
 bindSlider('steerPct', 'steerPct', v => v + '%');
 bindSlider('trim', 'trim', v => (v > 0 ? '+' : '') + v + '°');
+bindSlider('homeSpeed', 'homeSpeed', v => v + '%');
+$('swapTilt').checked = cfg.swapTilt;
+$('swapTilt').addEventListener('change', () => { cfg.swapTilt = $('swapTilt').checked; save(); });
 $('coast').checked = cfg.coast;
 $('coast').addEventListener('change', () => { cfg.coast = $('coast').checked; save(); });
 
