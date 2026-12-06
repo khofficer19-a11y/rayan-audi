@@ -52,7 +52,21 @@
   .map-btns button { padding:4px 8px; font-size:12px; border-radius:8px; background:rgba(22,26,32,.85); }
   body.mapmode #dashboard { display:none; }
   body.mapmode #mapBox { display:block; }
-  #mapBtn.on { background:#fff; color:#000; }
+  #mapBtn.on, #camBtn.on { background:#fff; color:#000; }
+  /* camera view */
+  #camVideo { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; display:none; background:#000; }
+  #app { position:relative; z-index:1; }
+  body.cammode #camVideo { display:block; }
+  body.cammode .pad { background:rgba(10,12,16,.25); border-color:rgba(255,255,255,.14); }
+  body.cammode #throttle .track { opacity:.75; }
+  body.cammode #dashboard { display:none; }
+  body.cammode:not(.mapmode) #camHud { display:flex; }
+  #camHud { display:none; flex:1; min-height:0; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:4px; pointer-events:none; text-shadow:0 2px 6px #000, 0 0 2px #000; }
+  #camHud .hk { font-size:44px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  #camHud .hu { font-size:12px; color:#ddd; }
+  #camHud .hl { margin-top:6px; display:flex; gap:12px; font-size:14px; font-weight:700; }
+  #camHud .hg { color:#ff3b30; }
+  body.cammode header .pill, body.cammode header button:not(.primary):not(.on) { background:rgba(10,12,16,.6); }
   #throttle .track { left:50%; width:70px; margin-left:-35px; top:36px; bottom:16px; }
   #steer .track { top:50%; height:70px; margin-top:-35px; left:16px; right:16px; }
   .knob { position:absolute; width:86px; height:86px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#ff4d5c,var(--red)); box-shadow:0 6px 18px rgba(227,25,43,.45); pointer-events:none; transition:transform .12s ease-out; }
@@ -125,6 +139,7 @@
 <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
+<video id="camVideo" autoplay playsinline muted></video>
 <div id="app">
   <header>
     <h1>Rayan's <span>Audi</span></h1>
@@ -132,6 +147,7 @@
     <span class="pill" id="battery">🔋 --</span>
     <span class="spacer"></span>
     <div class="dt"><button data-dt="awd">AWD</button><button data-dt="rwd">RWD</button><button data-dt="fwd">FWD</button></div>
+    <button id="camBtn" title="Camera">📷</button>
     <button id="mapBtn" title="Map">🗺</button>
     <button id="fullBtn" title="Full screen">⛶</button>
     <button id="setBtn" title="Setup">⚙</button>
@@ -149,6 +165,8 @@
 
     <div class="middle">
       <div id="dashboard"></div>
+      <div id="camHud"><div class="hk" id="hudKmh">0.0</div><div class="hu">km/h</div>
+        <div class="hl"><span class="hg" id="hudGear">P</span><span id="hudDt">AWD</span><span id="hudBatt">⚡--%</span><span id="hudTilt"></span></div></div>
       <div id="mapBox"><canvas id="map"></canvas><div class="map-info" id="mapInfo"></div>
         <div class="map-btns"><button id="mapFit">Fit</button><button id="mapClear">Clear</button></div></div>
       <div class="ctrlrow">
@@ -203,6 +221,8 @@
     <div class="slider-row">Map distance: <button id="cal1m" style="flex:0;white-space:nowrap">▶ Start 1 m test</button><span id="cmTurnVal" style="color:var(--dim);font-size:12px"></span></div>
     <p style="margin-top:-6px">Put the car at a line, tap Start, drive exactly 1 meter straight, then tap again. This makes the map and km/h correct.</p>
     <div class="slider-row">Map turning <input type="range" id="turnGain" min="50" max="200" step="5"><span id="turnGainVal"></span></div>
+    <div class="slider-row">Camera code <input id="camCode" inputmode="numeric" maxlength="6" placeholder="6 numbers" style="flex:0 0 110px;font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px"></div>
+    <p style="margin-top:-6px">On the old phone open <b>khofficer19-a11y.github.io/rayan-audi/camera.html</b>, tap Start camera, and type its code here. Then tap 📷.</p>
     <div class="slider-row">Return speed <input type="range" id="homeSpeed" min="20" max="60" step="5"><span id="homeSpeedVal"></span></div>
     <div class="slider-row">Tilt meter: <button id="levelBtn" style="flex:0;white-space:nowrap">Car is flat now = 0°</button> <label class="chk"><input type="checkbox" id="swapTilt"> Swap front/side</label></div>
     <div class="slider-row">Coast when you let go <input type="checkbox" id="coast" style="flex:0"></div>
@@ -236,7 +256,7 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- saved settings ----
-const DEFAULTS = { roles:{}, invert:{}, mode:'normal', steerPct:90, trim:0, coast:false, drift:false, drivetrain:'awd', rollHelp:15, homeSpeed:35, tiltZero:{a:0,b:0}, swapTilt:false, cmPerTurn:10, turnGain:100 };
+const DEFAULTS = { roles:{}, invert:{}, mode:'normal', steerPct:90, trim:0, coast:false, drift:false, drivetrain:'awd', rollHelp:15, homeSpeed:35, tiltZero:{a:0,b:0}, swapTilt:false, cmPerTurn:10, turnGain:100, camCode:'' };
 let cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('rayanAudi') || '{}'));
 for (const k in cfg.roles) if (cfg.roles[k] === 'drive') cfg.roles[k] = 'front';   // old setting
 const save = () => localStorage.setItem('rayanAudi', JSON.stringify(cfg));
@@ -428,6 +448,12 @@ async function tick() {
                      homeDistance: Math.hypot(carPose.x - startPose.x, carPose.y - startPose.y) / 100, speed: returning ? -cfg.homeSpeed : speed, drive, steer, mode:cfg.mode, drift:cfg.drift, drivetrain:drivetrainNow(), battery, connected:!!ch, calibrating,
                      pitch: t ? t.pitch : null, roll: t ? t.roll : null, returning, homeProgress, recording, pathLength: path.length });
 
+  if (camOn) {
+    $('hudKmh').textContent = kmh < 10 ? kmh.toFixed(1) : Math.round(kmh);
+    $('hudGear').textContent = gear; $('hudDt').textContent = cfg.drift ? 'DRIFT' : drivetrainNow().toUpperCase();
+    $('hudBatt').textContent = '⚡' + (battery == null ? '--' : battery) + '%';
+    $('hudTilt').textContent = t ? '↕' + Math.round(t.pitch) + '° ↔' + Math.round(t.roll) + '°' : '';
+  }
   if (!ch || busy || calibrating) return;
   // touching the controls while returning = take over
   if (returning) { if (Math.abs(drive) > 0.2) { returning = false; log('return cancelled by driver'); } else return; }
@@ -654,6 +680,63 @@ function drawMap() {
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 setInterval(drawMap, 60);
 
+// ---- camera (old phone on the car, video comes phone-to-phone over WebRTC) ----
+let camPeer = null, camConn = null, camOn = false, camTry = 0;
+function loadPeerLib() {
+  if (window.Peer) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+    sc.onload = res; sc.onerror = () => rej(new Error('load'));
+    document.head.appendChild(sc);
+  });
+}
+function camMessage(msg) {
+  const b = $('banner'); b.style.display = 'block'; b.textContent = msg;
+  clearTimeout(camMessage.t); camMessage.t = setTimeout(() => b.style.display = 'none', 7000);
+}
+function stopCamera() {
+  camOn = false; camTry++;
+  try { camConn?.close(); camPeer?.destroy(); } catch (_) {}
+  camPeer = camConn = null;
+  $('camVideo').srcObject = null;
+  document.body.classList.remove('cammode');
+  $('camBtn').classList.remove('on'); $('camBtn').textContent = '📷';
+}
+async function startCamera() {
+  if (camOn || camPeer) { stopCamera(); return; }
+  let code = (cfg.camCode || prompt('Type the 6-number code shown on the camera phone') || '').replace(/\D/g, '');
+  if (!code) return;
+  if (code.length !== 6) { camMessage('The camera code has 6 numbers.'); return; }
+  cfg.camCode = code; save(); $('camCode').value = code;
+  const attempt = ++camTry;
+  $('camBtn').textContent = '⏳';
+  try { await loadPeerLib(); } catch (_) { stopCamera(); camMessage('Could not load the camera helper. Is the phone on the internet?'); return; }
+  camPeer = new Peer();
+  camPeer.on('open', () => {
+    camConn = camPeer.connect('rayan-audi-cam-' + code, { reliable: true });
+    camConn.on('close', () => { if (camOn && attempt === camTry) { stopCamera(); camMessage('Camera disconnected.'); } });
+  });
+  camPeer.on('call', call => {
+    call.answer();
+    call.on('stream', st => {
+      if (attempt !== camTry) return;
+      const v = $('camVideo'); v.srcObject = st; v.play().catch(() => {});
+      camOn = true; document.body.classList.add('cammode');
+      $('camBtn').classList.add('on'); $('camBtn').textContent = '📷';
+    });
+    call.on('close', () => { if (camOn && attempt === camTry) { stopCamera(); camMessage('Camera stopped.'); } });
+  });
+  camPeer.on('error', e => {
+    if (attempt !== camTry) return;
+    stopCamera();
+    camMessage(e.type === 'peer-unavailable'
+      ? 'Camera ' + code + ' not found. On the old phone open the camera page and tap Start camera. Wrong code? Change it in ⚙ Setup.'
+      : 'Camera problem: ' + e.type);
+  });
+  setTimeout(() => { if (!camOn && attempt === camTry) { stopCamera(); camMessage('The camera did not answer. Check both phones have internet and the camera page is started.'); } }, 20000);
+}
+
 function flash(btn, text) { const old = btn.textContent; btn.textContent = text; setTimeout(() => btn.textContent = old, 1200); }
 
 function stopAll() {
@@ -729,6 +812,9 @@ $('driftBtn').addEventListener('click', () => { cfg.drift = !cfg.drift; save(); 
 $('connBtn').addEventListener('click', connect);
 $('stopBtn').addEventListener('click', stopAll);
 $('homeBtn').addEventListener('click', returnHome);
+$('camBtn').addEventListener('click', startCamera);
+$('camCode').value = cfg.camCode || '';
+$('camCode').addEventListener('change', () => { cfg.camCode = $('camCode').value.replace(/\D/g, ''); save(); });
 $('mapBtn').addEventListener('click', () => { mapOn = !mapOn; document.body.classList.toggle('mapmode', mapOn); $('mapBtn').classList.toggle('on', mapOn); mapView = null; });
 $('mapFit').addEventListener('click', () => { mapView = null; });
 $('mapClear').addEventListener('click', () => { const keep = { ...carPose }; trail = [{ x:keep.x, y:keep.y }]; });

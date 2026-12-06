@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Rayan's Audi - Camera</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:#000; color:#eef1f5; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  video { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; }
+  .panel { position:fixed; left:12px; right:12px; top:12px; background:rgba(10,12,16,.8); border:1px solid #2a313b; border-radius:16px; padding:14px; text-align:center; }
+  h1 { margin:0 0 4px; font-size:16px; letter-spacing:.5px; } h1 span { color:#e3192b; }
+  .code { font-size:52px; font-weight:800; letter-spacing:10px; margin:6px 0; font-variant-numeric:tabular-nums; }
+  .status { font-size:14px; color:#8a94a3; }
+  .status.ok { color:#2ecc71; } .status.warn { color:#f5a623; }
+  .btns { position:fixed; left:12px; right:12px; bottom:14px; display:flex; gap:8px; }
+  button { flex:1; font:inherit; font-size:15px; color:#eef1f5; background:rgba(22,26,32,.85); border:1px solid #2a313b; border-radius:12px; padding:12px; }
+  button.primary { background:#e3192b; border-color:#e3192b; font-weight:700; }
+  #dark { position:fixed; inset:0; background:#000; display:none; align-items:center; justify-content:center; color:#333; font-size:13px; z-index:5; }
+  #dark.on { display:flex; }
+</style>
+</head>
+<body>
+<video id="video" autoplay playsinline muted></video>
+<div class="panel">
+  <h1>Rayan's <span>Audi</span> camera</h1>
+  <div class="status" id="hint">Type this code in Rayan's app (📷 button)</div>
+  <div class="code" id="code">------</div>
+  <div class="status" id="status">Starting…</div>
+</div>
+<div class="btns">
+  <button id="startBtn" class="primary">▶ Start camera</button>
+  <button id="flipBtn">🔄 Flip</button>
+  <button id="darkBtn">🌙 Dark</button>
+</div>
+<div id="dark">Camera is on. Tap to wake the screen.</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const PREFIX = 'rayan-audi-cam-';
+let code = localStorage.getItem('rayanAudiCamCode');
+if (!code) { code = String(Math.floor(100000 + Math.random() * 900000)); localStorage.setItem('rayanAudiCamCode', code); }
+$('code').textContent = code;
+
+let facing = 'environment', stream = null, peer = null, viewers = new Map();
+const setStatus = (t, k) => { const s = $('status'); s.textContent = t; s.className = 'status' + (k ? ' ' + k : ''); };
+
+async function startCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: facing, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 } }, audio: false
+  });
+  $('video').srcObject = stream;
+  // swap the new picture into calls that are already running
+  for (const call of viewers.values()) {
+    const sender = call.peerConnection?.getSenders().find(s => s.track && s.track.kind === 'video');
+    if (sender) sender.replaceTrack(stream.getVideoTracks()[0]);
+  }
+}
+
+function startPeer() {
+  if (peer) peer.destroy();
+  peer = new Peer(PREFIX + code);
+  peer.on('open', () => setStatus('Waiting for Rayan\'s app…', 'warn'));
+  peer.on('connection', conn => {
+    // the app connected: send it the video
+    conn.on('open', () => {
+      const call = peer.call(conn.peer, stream);
+      viewers.set(conn.peer, call);
+      setStatus('Sending video to Rayan\'s app ✓', 'ok');
+      call.on('close', () => { viewers.delete(conn.peer); if (!viewers.size) setStatus('Waiting for Rayan\'s app…', 'warn'); });
+    });
+    conn.on('close', () => { viewers.get(conn.peer)?.close(); viewers.delete(conn.peer); if (!viewers.size) setStatus('Waiting for Rayan\'s app…', 'warn'); });
+  });
+  peer.on('disconnected', () => { setStatus('Reconnecting…', 'warn'); setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 1500); });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') setStatus('This code is busy. Close other camera pages and reload.', 'warn');
+    else if (e.type === 'network' || e.type === 'server-error') { setStatus('No internet - retrying…', 'warn'); setTimeout(startPeer, 3000); }
+    else setStatus('Problem: ' + e.type, 'warn');
+  });
+}
+
+$('startBtn').addEventListener('click', async () => {
+  try {
+    await startCamera();
+    startPeer();
+    $('startBtn').style.display = 'none';
+    try { await navigator.wakeLock?.request('screen'); } catch (_) {}
+    document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') try { await navigator.wakeLock?.request('screen'); } catch (_) {} });
+  } catch (e) { setStatus('Camera blocked: allow camera for this page in Chrome. (' + e.name + ')', 'warn'); }
+});
+$('flipBtn').addEventListener('click', async () => { facing = facing === 'environment' ? 'user' : 'environment'; if (stream) try { await startCamera(); } catch (e) { setStatus('Flip failed: ' + e.name, 'warn'); } });
+$('darkBtn').addEventListener('click', () => $('dark').classList.add('on'));
+$('dark').addEventListener('click', () => $('dark').classList.remove('on'));
+if (typeof Peer === 'undefined') setStatus('Could not load the connection helper. Check internet and reload.', 'warn');
+else setStatus('Tap ▶ Start camera', '');
+</script>
+</body>
+</html>
