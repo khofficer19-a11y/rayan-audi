@@ -233,7 +233,7 @@ async function connect() {
   if (!navigator.bluetooth) { showBanner(); return; }
   try {
     setStatus('Choose the hub…');
-    device = await navigator.bluetooth.requestDevice({ filters:[{ services:[SERVICE] }], optionalServices:[SERVICE] });
+    device = await navigator.bluetooth.requestDevice({ filters:[{ services:[SERVICE] }, { namePrefix:'Technic' }, { namePrefix:'Audi' }, { namePrefix:'LEGO' }, { manufacturerData:[{ companyIdentifier:0x0397 }] }], optionalServices:[SERVICE] });
     device.addEventListener('gattserverdisconnected', onDisconnected);
     setStatus('Connecting…');
     const server = await device.gatt.connect();
@@ -243,6 +243,7 @@ async function connect() {
     ch.addEventListener('characteristicvaluechanged', onNotify);
     ports = {}; pos = {}; steerCal = null; sent = { front:null, rear:null, steer:null };
     setStatus('Connected: ' + (device.name || 'hub'), 'ok');
+    $('banner').style.display = 'none';
     $('connBtn').textContent = 'Disconnect';
     $('connBtn').classList.remove('primary');
     send([0x01, 0x06, 0x02]);              // battery updates on
@@ -254,7 +255,11 @@ async function connect() {
     if (portsWithRole('steer').length) calibrate();
     else if (!portsWithRole('front').length && !portsWithRole('rear').length) openSettings();
   } catch (e) {
-    log('connect failed: ' + e.message);
+    log('connect failed: ' + e.name + ': ' + e.message);
+    const b = $('banner'); b.style.display = 'block';
+    b.textContent = e.name === 'NotFoundError'
+      ? 'No hub chosen. Press the green button on the hub so the light blinks, close the LEGO app, then tap Connect again. (' + e.message + ')'
+      : 'Connect problem: ' + e.name + ': ' + e.message;
     setStatus(e.name === 'NotFoundError' ? 'Not connected' : 'Connect failed', e.name === 'NotFoundError' ? '' : 'warn');
   }
 }
