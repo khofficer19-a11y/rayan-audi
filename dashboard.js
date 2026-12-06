@@ -11,6 +11,7 @@
        car.steer       -1..1      minus = left, plus = right
        car.mode        'slow' | 'normal' | 'turbo'
        car.drift       true when drift mode (rear-wheel drive) is on
+       car.drivetrain  'awd' | 'rwd' | 'fwd'  which wheels are driven
        car.battery     hub battery % (or null)
        car.connected   true when the car is connected
        car.calibrating true while the steering is being centered
@@ -58,7 +59,7 @@ const Dashboard = {
     this.subEl.textContent =
       car.calibrating ? 'CENTERING' :
       car.returning ? 'GOING HOME ' + car.homeProgress + '%' :
-      car.speed > 0 ? 'DRIVE' : car.speed < 0 ? 'REVERSE' : 'PARK';
+      (car.speed > 0 ? 'DRIVE' : car.speed < 0 ? 'REVERSE' : 'PARK') + ' · ' + (car.drivetrain || 'awd').toUpperCase();
     this.box = this.box || this.fill.closest('.dash');
     this.box.classList.toggle('drift', car.drift);
     this.steerEl.style.left = (50 + car.steer * 45) + '%';

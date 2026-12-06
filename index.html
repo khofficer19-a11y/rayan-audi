@@ -17,7 +17,9 @@
   button:disabled { opacity:.4; }
 
   #app { display:flex; flex-direction:column; height:100%; padding:10px 14px; gap:10px; }
-  header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  header { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; }
+  #status { max-width:150px; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:900px) { header h1 { font-size:17px; white-space:nowrap; } #status { max-width:96px; } .dt button { padding:8px 8px; } }
   header h1 { margin:0; font-size:20px; letter-spacing:.5px; }
   header h1 span { color:var(--red); }
   .pill { font-size:13px; padding:5px 10px; border-radius:20px; background:var(--panel); border:1px solid var(--line); color:var(--dim); white-space:nowrap; }
@@ -47,6 +49,10 @@
   .modes button { padding:10px 4px; font-size:14px; }
   #tiltBtn.on { background:#3aa0ff; border-color:#3aa0ff; color:#000; }
   #homeBtn.on { background:var(--green); border-color:var(--green); color:#000; }
+  .dt { display:flex; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .dt button { border:0; border-radius:0; padding:8px 10px; font-size:13px; font-weight:700; background:var(--panel); }
+  .dt button.on { background:#fff; color:#000; }
+  .dt button.locked { background:var(--amber); color:#000; }
   #driftBtn.on { background:var(--amber); border-color:var(--amber); color:#000; }
   #stopBtn { flex:1; min-height:60px; background:#2a0d10; border:2px solid var(--red); color:#fff; font-size:22px; font-weight:800; border-radius:18px; }
   .row { display:flex; gap:6px; }
@@ -100,8 +106,9 @@
     <span class="pill" id="status">Not connected</span>
     <span class="pill" id="battery">🔋 --</span>
     <span class="spacer"></span>
+    <div class="dt"><button data-dt="awd">AWD</button><button data-dt="rwd">RWD</button><button data-dt="fwd">FWD</button></div>
     <button id="fullBtn" title="Full screen">⛶</button>
-    <button id="setBtn">⚙ Setup</button>
+    <button id="setBtn" title="Setup">⚙</button>
     <button id="connBtn" class="primary">Connect</button>
   </header>
   <div id="banner"></div>
@@ -147,6 +154,8 @@
 
     <div class="slider-row">Steering amount <input type="range" id="steerPct" min="40" max="100" step="5"><span id="steerPctVal"></span></div>
     <div class="slider-row">Steering trim <input type="range" id="trim" min="-30" max="30" step="1"><span id="trimVal"></span></div>
+    <div class="slider-row">Roll help (free axle) <input type="range" id="rollHelp" min="0" max="40" step="5"><span id="rollHelpVal"></span></div>
+    <p style="margin-top:-6px">In RWD, FWD and Drift the free axle is in neutral. The motor's gears still drag, so roll help gives it a small push the same way the car is going. If the free wheels still drag, raise it. If they start spinning by themselves, lower it.</p>
     <div class="slider-row">Return speed <input type="range" id="homeSpeed" min="20" max="60" step="5"><span id="homeSpeedVal"></span></div>
     <div class="slider-row">Tilt meter: <button id="levelBtn" style="flex:0;white-space:nowrap">Car is flat now = 0°</button> <label class="chk"><input type="checkbox" id="swapTilt"> Swap front/side</label></div>
     <div class="slider-row">Coast when you let go <input type="checkbox" id="coast" style="flex:0"></div>
@@ -180,7 +189,7 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- saved settings ----
-const DEFAULTS = { roles:{}, invert:{}, mode:'normal', steerPct:90, trim:0, coast:false, drift:false, homeSpeed:35, tiltZero:{a:0,b:0}, swapTilt:false };
+const DEFAULTS = { roles:{}, invert:{}, mode:'normal', steerPct:90, trim:0, coast:false, drift:false, drivetrain:'awd', rollHelp:15, homeSpeed:35, tiltZero:{a:0,b:0}, swapTilt:false };
 let cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('rayanAudi') || '{}'));
 for (const k in cfg.roles) if (cfg.roles[k] === 'drive') cfg.roles[k] = 'front';   // old setting
 const save = () => localStorage.setItem('rayanAudi', JSON.stringify(cfg));
@@ -271,9 +280,10 @@ async function connect() {
     await ch.startNotifications();
     ch.addEventListener('characteristicvaluechanged', onNotify);
     ports = {}; pos = {}; steerCal = null; tilt = null; path = []; recording = false; returning = false; subscribedRef = null; sent = { front:null, rear:null, steer:null };
-    setStatus('Connected: ' + (device.name || 'hub'), 'ok');
+    setStatus('Connected', 'ok');
     $('banner').style.display = 'none';
-    $('connBtn').textContent = 'Disconnect';
+    $('connBtn').textContent = '✕';
+    $('connBtn').title = 'Disconnect';
     $('connBtn').classList.remove('primary');
     send([0x01, 0x06, 0x02]);              // battery updates on
     subscribe(TILT_PORT, 0);               // tilt sensor on
@@ -333,7 +343,7 @@ async function calibrate() {
     steerCal = { center:(a + b) / 2, range:Math.abs(b - a) / 2, low:Math.min(a, b), dir: b > a ? 1 : -1 };
     log('steering range ' + Math.round(steerCal.range * 2) + '°');
     motorGoto(p, steerCal.center + cfg.trim);
-    setStatus('Ready: ' + (device?.name || 'hub'), 'ok');
+    setStatus('Ready', 'ok');
     setStart();
   }
   sent.steer = null;
@@ -357,7 +367,7 @@ async function tick() {
   const max = MODES[cfg.mode];
   const speed = Math.round(drive * max);
   const t = carTilt();
-  Dashboard.update({ speed: returning ? -cfg.homeSpeed : speed, drive, steer, mode:cfg.mode, drift:cfg.drift, battery, connected:!!ch, calibrating,
+  Dashboard.update({ speed: returning ? -cfg.homeSpeed : speed, drive, steer, mode:cfg.mode, drift:cfg.drift, drivetrain:drivetrainNow(), battery, connected:!!ch, calibrating,
                      pitch: t ? t.pitch : null, roll: t ? t.roll : null, returning, homeProgress, recording, pathLength: path.length });
 
   if (!ch || busy || calibrating) return;
@@ -367,17 +377,24 @@ async function tick() {
   try {
     const ref = refPort();
     if (ref !== undefined && ref !== subscribedRef) { subscribe(ref, 2); subscribedRef = ref; }
-    // drift = rear-wheel drive: front motor spins free, rear motor does all the work
-    const front = cfg.drift ? 'free' : speed;
+    // drivetrain: the axle that is not driven goes to neutral (+ a small "roll help" push against gear drag)
+    const dt = drivetrainNow();
+    const free = v => 'free:' + (v === 0 ? 0 : Math.sign(v) * cfg.rollHelp);
+    const front = dt === 'rwd' ? free(speed) : speed;
+    const rear  = dt === 'fwd' ? free(speed) : speed;
     const drivePorts = (role, value) => {
       for (const p of portsWithRole(role)) {
-        if (value === 'free') { motorPower(p, 0); continue; }
+        if (typeof value === 'string') {                    // neutral axle
+          const help = Number(value.slice(5));
+          motorPower(p, cfg.invert[p] ? -help : help);      // 0 = float (neutral)
+          continue;
+        }
         const s = cfg.invert[p] ? -value : value;
         if (s === 0 && cfg.coast) motorPower(p, 0); else motorSpeed(p, s);
       }
     };
     if (front !== sent.front) { drivePorts('front', front); sent.front = front; }
-    if (speed !== sent.rear)  { drivePorts('rear', speed); sent.rear = speed; }
+    if (rear !== sent.rear)   { drivePorts('rear', rear); sent.rear = rear; }
     const sp = portsWithRole('steer')[0];
     if (sp !== undefined && steerCal) {
       const amount = steerCal.range * (cfg.drift ? 100 : cfg.steerPct) / 100 * 0.92;   // full lock in drift
@@ -526,7 +543,17 @@ addEventListener('keyup', e => { keys.delete(e.key.length === 1 ? e.key.toLowerC
 // ---- buttons ----
 function renderModes() { document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === cfg.mode)); }
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { cfg.mode = b.dataset.mode; save(); renderModes(); sent.front = sent.rear = null; }));
-function renderDrift() { $('driftBtn').classList.toggle('on', cfg.drift); }
+function drivetrainNow() { return cfg.drift ? 'rwd' : cfg.drivetrain; }
+function renderDrift() {
+  $('driftBtn').classList.toggle('on', cfg.drift);
+  document.querySelectorAll('[data-dt]').forEach(b => {
+    b.classList.toggle('on', !cfg.drift && b.dataset.dt === cfg.drivetrain);
+    b.classList.toggle('locked', cfg.drift && b.dataset.dt === 'rwd');
+  });
+}
+document.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => {
+  cfg.drivetrain = b.dataset.dt; cfg.drift = false; save(); renderDrift(); sent.front = sent.rear = null;
+}));
 $('driftBtn').addEventListener('click', () => { cfg.drift = !cfg.drift; save(); renderDrift(); sent = { front:null, rear:null, steer:null }; });
 $('connBtn').addEventListener('click', connect);
 $('stopBtn').addEventListener('click', stopAll);
@@ -564,6 +591,8 @@ function bindSlider(id, key, fmt) {
 bindSlider('steerPct', 'steerPct', v => v + '%');
 bindSlider('trim', 'trim', v => (v > 0 ? '+' : '') + v + '°');
 bindSlider('homeSpeed', 'homeSpeed', v => v + '%');
+bindSlider('rollHelp', 'rollHelp', v => v + '%');
+$('rollHelp').addEventListener('input', () => { sent.front = sent.rear = null; });
 $('swapTilt').checked = cfg.swapTilt;
 $('swapTilt').addEventListener('change', () => { cfg.swapTilt = $('swapTilt').checked; save(); });
 $('coast').checked = cfg.coast;
