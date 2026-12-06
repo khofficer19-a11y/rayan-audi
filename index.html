@@ -688,6 +688,17 @@ function camMessage(msg) {
   const b = $('banner'); b.style.display = 'block'; b.textContent = msg;
   clearTimeout(camMessage.t); camMessage.t = setTimeout(() => b.style.display = 'none', 9000);
 }
+// can this browser make direct WebRTC links? (privacy shields often block them)
+async function webrtcCheck() {
+  try {
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    pc.createDataChannel('check'); const types = new Set();
+    pc.onicecandidate = e => { if (e.candidate && e.candidate.type) types.add(e.candidate.type); };
+    await pc.setLocalDescription(await pc.createOffer());
+    await sleep(3000); pc.close();
+    return [...types];
+  } catch (_) { return []; }
+}
 function stopCamera() {
   camOn = false; camTry++;
   for (const r of camRooms) try { r.leave(); } catch (_) {}
@@ -725,9 +736,15 @@ async function startCamera() {
     } catch (e) { log('camera ' + strat + ' failed: ' + e.message); }
   }
   if (!camRooms.length) { stopCamera(); camMessage('Could not load the camera helper. Is this device on the internet?'); return; }
-  setTimeout(() => {
+  setTimeout(async () => {
     if (camOn || attempt !== camTry) return;
     stopCamera();
+    const types = await webrtcCheck();
+    log('camera failed, this browser offers: ' + (types.join(', ') || 'nothing'));
+    if (!types.includes('host') && !types.includes('srflx')) {
+      camMessage('This browser blocks direct video links (WebRTC protection). Turn off its privacy shield / WebRTC protection for this site, or open the app in Google Chrome.');
+      return;
+    }
     camMessage(found
       ? 'Camera found, but the video could not get through. Put both devices on the same Wi-Fi, turn off VPN / browser shield, and try again.'
       : 'Camera ' + code + ' not found. On the old phone: open the camera page, tap Start camera, keep the screen on. Check the code in ⚙ Setup.');
