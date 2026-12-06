@@ -36,61 +36,52 @@
 </div>
 <div id="dark">Camera is on. Tap to wake the screen.</div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script>
-'use strict';
+<script type="module">
 const $ = id => document.getElementById(id);
-const PREFIX = 'rayan-audi-cam-';
+const setStatus = (t, k) => { const s = $('status'); s.textContent = t; s.className = 'status' + (k ? ' ' + k : ''); };
 let code = localStorage.getItem('rayanAudiCamCode');
 if (!code) { code = String(Math.floor(100000 + Math.random() * 900000)); localStorage.setItem('rayanAudiCamCode', code); }
 $('code').textContent = code;
 
-let facing = 'environment', stream = null, peer = null, viewers = new Map();
-const setStatus = (t, k) => { const s = $('status'); s.textContent = t; s.className = 'status' + (k ? ' ' + k : ''); };
+// Pairing: two public "meeting points" at once (MQTT + torrent trackers). The video itself goes phone-to-phone.
+const STRATEGIES = ['mqtt', 'torrent'];
+const APP_ID = 'rayan-audi-cam-v2';
+let facing = 'environment', stream = null, rooms = [], viewers = new Set();
 
 async function startCamera() {
-  if (stream) stream.getTracks().forEach(t => t.stop());
+  const old = stream;
   stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: facing, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 } }, audio: false
   });
   $('video').srcObject = stream;
-  // swap the new picture into calls that are already running
-  for (const call of viewers.values()) {
-    const sender = call.peerConnection?.getSenders().find(s => s.track && s.track.kind === 'video');
-    if (sender) sender.replaceTrack(stream.getVideoTracks()[0]);
+  if (old) {
+    for (const r of rooms) try { r.replaceTrack(old.getVideoTracks()[0], stream.getVideoTracks()[0]); } catch (_) {}
+    old.getTracks().forEach(t => t.stop());
   }
 }
-
-function startPeer() {
-  if (peer) peer.destroy();
-  peer = new Peer(PREFIX + code);
-  peer.on('open', () => setStatus('Waiting for Rayan\'s app…', 'warn'));
-  peer.on('connection', conn => {
-    // the app connected: send it the video
-    setStatus('Rayan’s app found - connecting…', 'warn');
-    conn.on('error', e => setStatus('Link error: ' + (e.type || e.message), 'warn'));
-    conn.on('open', () => {
-      const call = peer.call(conn.peer, stream);
-      viewers.set(conn.peer, call);
-      call.on('error', e => setStatus('Video error: ' + (e.type || e.message), 'warn'));
-      setStatus('Sending video to Rayan\'s app ✓', 'ok');
-      call.on('close', () => { viewers.delete(conn.peer); if (!viewers.size) setStatus('Waiting for Rayan\'s app…', 'warn'); });
-    });
-    conn.on('close', () => { viewers.get(conn.peer)?.close(); viewers.delete(conn.peer); if (!viewers.size) setStatus('Waiting for Rayan\'s app…', 'warn'); });
-  });
-  peer.on('disconnected', () => { setStatus('Reconnecting…', 'warn'); setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 1500); });
-  peer.on('error', e => {
-    if (e.type === 'unavailable-id') setStatus('This code is busy. Close other camera pages and reload.', 'warn');
-    else if (e.type === 'network' || e.type === 'server-error') { setStatus('No internet - retrying…', 'warn'); setTimeout(startPeer, 3000); }
-    else setStatus('Problem: ' + e.type, 'warn');
-  });
+function showViewers() {
+  setStatus(viewers.size ? 'Sending video to Rayan’s app ✓' : 'Waiting for Rayan’s app…', viewers.size ? 'ok' : 'warn');
+}
+async function joinRooms() {
+  for (const s of STRATEGIES) {
+    try {
+      const { joinRoom } = await import('https://esm.run/trystero@0.21/' + s);
+      const room = joinRoom({ appId: APP_ID }, 'cam-' + code);
+      room.onPeerJoin(id => { room.addStream(stream, id); viewers.add(s + id); showViewers(); });
+      room.onPeerLeave(id => { viewers.delete(s + id); showViewers(); });
+      rooms.push(room);
+    } catch (e) { console.warn(s, e); }
+  }
+  if (!rooms.length) setStatus('Could not reach the internet meeting points. Check Wi-Fi and reload.', 'warn');
+  else showViewers();
 }
 
 $('startBtn').addEventListener('click', async () => {
   try {
     await startCamera();
-    startPeer();
     $('startBtn').style.display = 'none';
+    setStatus('Connecting…', 'warn');
+    await joinRooms();
     try { await navigator.wakeLock?.request('screen'); } catch (_) {}
     document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') try { await navigator.wakeLock?.request('screen'); } catch (_) {} });
   } catch (e) { setStatus('Camera blocked: allow camera for this page in Chrome. (' + e.name + ')', 'warn'); }
@@ -98,8 +89,7 @@ $('startBtn').addEventListener('click', async () => {
 $('flipBtn').addEventListener('click', async () => { facing = facing === 'environment' ? 'user' : 'environment'; if (stream) try { await startCamera(); } catch (e) { setStatus('Flip failed: ' + e.name, 'warn'); } });
 $('darkBtn').addEventListener('click', () => $('dark').classList.add('on'));
 $('dark').addEventListener('click', () => $('dark').classList.remove('on'));
-if (typeof Peer === 'undefined') setStatus('Could not load the connection helper. Check internet and reload.', 'warn');
-else setStatus('Tap ▶ Start camera', '');
+setStatus('Tap ▶ Start camera', '');
 </script>
 </body>
 </html>
