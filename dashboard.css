@@ -1,20 +1,7 @@
 /* Rayan's dashboard style - change colors and sizes here */
-#dashboard { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:8px 10px 10px; }
-.dash { display:flex; flex-direction:column; align-items:center; --dash-color:var(--red); }
-.dash.drift { --dash-color:var(--amber); }
-.dash-gauge { width:100%; max-width:200px; height:auto; display:block; }
-.dash-arc  { fill:none; stroke:#0e1116; stroke-width:14; stroke-linecap:round; }
-.dash-fill { fill:none; stroke:var(--dash-color); stroke-width:14; stroke-linecap:round; transition:stroke-dashoffset .1s; }
-.dash-needle { stroke:#fff; stroke-width:3; stroke-linecap:round; transform-origin:100px 110px; transition:transform .1s; }
-.dash-hub { fill:#fff; }
-.dash-speed { font-size:34px; font-weight:800; line-height:1; margin-top:-4px; }
-.dash-sub { font-size:11px; letter-spacing:3px; color:var(--dash-color); margin-top:4px; }
-.dash-steer { position:relative; width:80%; height:4px; background:#0e1116; border-radius:4px; margin-top:8px; }
-.dash-steer div { position:absolute; top:-3px; width:10px; height:10px; margin-left:-5px; border-radius:50%; background:var(--dash-color); left:50%; }
-
-/* tilt meter */
-.dash-tilt { display:flex; gap:14px; margin-top:8px; }
-.dash-tilt-item { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:700; }
-.dash-tilt svg { width:34px; height:22px; fill:var(--dash-color); transition:transform .15s; }
-.dash.danger .dash-tilt-item { color:var(--red); animation:dash-blink .4s infinite alternate; }
-@keyframes dash-blink { to { opacity:.3; } }
+#dashboard { flex:1; min-height:0; background:#050506; border:1px solid #1f2329; border-radius:16px; overflow:hidden; display:flex; }
+#dashboard .vc { width:100%; height:100%; display:block; }
+.vc-t { font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif; }
+.vc-num { font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
+#vcPower { transition:stroke-dashoffset .12s linear; }
+#vcDot, #vcDotGlow { transition:cx .15s, cy .15s; }

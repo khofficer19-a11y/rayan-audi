@@ -27,10 +27,32 @@
   .pill.warn { color:var(--amber); border-color:var(--amber); }
   .spacer { flex:1; }
 
-  main { flex:1; display:grid; grid-template-columns:1fr minmax(170px,.8fr) 1.3fr; gap:14px; min-height:0; }
+  main { flex:1; display:grid; grid-template-columns:.62fr 1.7fr .95fr; gap:10px; min-height:0; }
   .pad { position:relative; background:var(--panel); border:1px solid var(--line); border-radius:22px; touch-action:none; overflow:hidden; }
   .pad .label { position:absolute; top:10px; left:0; right:0; text-align:center; font-size:12px; color:var(--dim); letter-spacing:2px; pointer-events:none; }
   .track { position:absolute; background:#0e1116; border-radius:40px; }
+  /* gear lever (throttle) */
+  #throttle .track { background:linear-gradient(90deg,#07090c,#151a21 50%,#07090c); border:1px solid #2a313b; box-shadow:inset 0 2px 10px #000; border-radius:14px; }
+  #throttle .knob { width:96px; height:50px; margin:-25px 0 0 -48px; border-radius:12px;
+    background:linear-gradient(180deg,#5a626e,#2a3038 45%,#1a1e24 55%,#3b424c);
+    box-shadow:0 8px 18px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.25); }
+  #throttle .knob::after { content:''; position:absolute; left:18px; right:18px; top:16px; height:18px;
+    background:repeating-linear-gradient(180deg,#0b0d10 0 2px,transparent 2px 6px); border-radius:3px; }
+  #throttle.active .knob { box-shadow:0 0 0 2px var(--red), 0 8px 18px rgba(0,0,0,.6); }
+  .gears { position:absolute; right:10%; top:36px; bottom:16px; display:flex; flex-direction:column; justify-content:space-between; align-items:center; pointer-events:none; font-weight:800; font-size:18px; color:#556; }
+  .gears span.on { color:#fff; text-shadow:0 0 8px var(--red); }
+  /* steering wheel */
+  #steer .wheel { position:absolute; left:50%; top:54%; height:78%; aspect-ratio:1; max-width:90%; transform:translate(-50%,-50%) rotate(var(--rot,0deg)); pointer-events:none; filter:drop-shadow(0 10px 16px rgba(0,0,0,.6)); }
+  #steer.active .wheel { filter:drop-shadow(0 0 10px rgba(227,25,43,.5)); }
+  /* map */
+  #mapBox { display:none; position:relative; flex:1; min-height:0; background:#0a0f0c; border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+  #map { width:100%; height:100%; display:block; }
+  .map-info { position:absolute; left:8px; top:6px; font-size:11px; color:#9fb; pointer-events:none; text-shadow:0 1px 2px #000; }
+  .map-btns { position:absolute; right:6px; top:6px; display:flex; gap:4px; }
+  .map-btns button { padding:4px 8px; font-size:12px; border-radius:8px; background:rgba(22,26,32,.85); }
+  body.mapmode #dashboard { display:none; }
+  body.mapmode #mapBox { display:block; }
+  #mapBtn.on { background:#fff; color:#000; }
   #throttle .track { left:50%; width:70px; margin-left:-35px; top:36px; bottom:16px; }
   #steer .track { top:50%; height:70px; margin-top:-35px; left:16px; right:16px; }
   .knob { position:absolute; width:86px; height:86px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#ff4d5c,var(--red)); box-shadow:0 6px 18px rgba(227,25,43,.45); pointer-events:none; transition:transform .12s ease-out; }
@@ -56,7 +78,10 @@
   #driftBtn.on { background:var(--amber); border-color:var(--amber); color:#000; }
   #stopBtn { flex:1; min-height:60px; background:#2a0d10; border:2px solid var(--red); color:#fff; font-size:22px; font-weight:800; border-radius:18px; }
   .row { display:flex; gap:6px; }
-  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .grid3 { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+  .ctrlrow { display:flex; gap:6px; }
+  .ctrlrow .modes { flex:1; }
+  .ctrlrow #stopBtn { flex:0 0 32%; min-height:0; height:auto; padding:6px; font-size:18px; border-radius:12px; }
   .grid3 button { padding:8px 2px; font-size:13px; white-space:nowrap; overflow:hidden; }
   .middle { overflow:hidden; }
   @media (max-height:460px) {
@@ -107,6 +132,7 @@
     <span class="pill" id="battery">🔋 --</span>
     <span class="spacer"></span>
     <div class="dt"><button data-dt="awd">AWD</button><button data-dt="rwd">RWD</button><button data-dt="fwd">FWD</button></div>
+    <button id="mapBtn" title="Map">🗺</button>
     <button id="fullBtn" title="Full screen">⛶</button>
     <button id="setBtn" title="Setup">⚙</button>
     <button id="connBtn" class="primary">Connect</button>
@@ -115,19 +141,24 @@
 
   <main>
     <div class="pad" id="throttle">
-      <div class="label">GAS / REVERSE</div>
-      <div class="track"></div><div class="center-line"></div>
+      <div class="label">GEAR</div>
+      <div class="track"></div>
+      <div class="gears"><span id="gD">D</span><span id="gN" class="on">N</span><span id="gR">R</span></div>
       <div class="knob"></div>
     </div>
 
     <div class="middle">
       <div id="dashboard"></div>
-      <div class="modes">
-        <button data-mode="slow">Slow</button>
-        <button data-mode="normal">Normal</button>
-        <button data-mode="turbo">Turbo</button>
+      <div id="mapBox"><canvas id="map"></canvas><div class="map-info" id="mapInfo"></div>
+        <div class="map-btns"><button id="mapFit">Fit</button><button id="mapClear">Clear</button></div></div>
+      <div class="ctrlrow">
+        <div class="modes">
+          <button data-mode="slow">Slow</button>
+          <button data-mode="normal">Normal</button>
+          <button data-mode="turbo">Turbo</button>
+        </div>
+        <button id="stopBtn">STOP</button>
       </div>
-      <button id="stopBtn">STOP</button>
       <div class="grid3">
         <button id="homeBtn">↩ Return</button>
         <button id="startBtn">📍 Start</button>
@@ -140,8 +171,21 @@
 
     <div class="pad" id="steer">
       <div class="label">STEERING</div>
-      <div class="track"></div><div class="center-line"></div>
-      <div class="knob"></div>
+      <svg class="wheel" id="wheel" viewBox="-100 -100 200 200">
+        <defs>
+          <radialGradient id="rimG" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#3a3f47"/><stop offset="1" stop-color="#121418"/></radialGradient>
+          <radialGradient id="hubG" cx="50%" cy="30%" r="70%"><stop offset="0" stop-color="#4a505a"/><stop offset="1" stop-color="#16191e"/></radialGradient>
+        </defs>
+        <circle r="84" fill="none" stroke="url(#rimG)" stroke-width="22"/>
+        <circle r="84" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="22" stroke-dasharray="3 7"/>
+        <path d="M-8 -95 h16 v22 h-16z" fill="#e3192b"/>
+        <path d="M-70 8 L-26 18 L-22 -4 L-72 -12 Z" fill="#23272e"/>
+        <path d="M70 8 L26 18 L22 -4 L72 -12 Z" fill="#23272e"/>
+        <path d="M-14 26 L14 26 L10 76 L-10 76 Z" fill="#23272e"/>
+        <circle r="34" fill="url(#hubG)" stroke="#0b0d10" stroke-width="3"/>
+        <circle r="34" fill="none" stroke="#e3192b" stroke-width="2" stroke-opacity=".8"/>
+        <text y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#cfd5dd" font-family="system-ui,sans-serif" letter-spacing="1">RS Q</text>
+      </svg>
     </div>
   </main>
 </div>
@@ -156,6 +200,9 @@
     <div class="slider-row">Steering trim <input type="range" id="trim" min="-30" max="30" step="1"><span id="trimVal"></span></div>
     <div class="slider-row">Roll help (free axle) <input type="range" id="rollHelp" min="0" max="40" step="5"><span id="rollHelpVal"></span></div>
     <p style="margin-top:-6px">In RWD, FWD and Drift the free axle is in neutral. The motor's gears still drag, so roll help gives it a small push the same way the car is going. If the free wheels still drag, raise it. If they start spinning by themselves, lower it.</p>
+    <div class="slider-row">Map distance: <button id="cal1m" style="flex:0;white-space:nowrap">▶ Start 1 m test</button><span id="cmTurnVal" style="color:var(--dim);font-size:12px"></span></div>
+    <p style="margin-top:-6px">Put the car at a line, tap Start, drive exactly 1 meter straight, then tap again. This makes the map and km/h correct.</p>
+    <div class="slider-row">Map turning <input type="range" id="turnGain" min="50" max="200" step="5"><span id="turnGainVal"></span></div>
     <div class="slider-row">Return speed <input type="range" id="homeSpeed" min="20" max="60" step="5"><span id="homeSpeedVal"></span></div>
     <div class="slider-row">Tilt meter: <button id="levelBtn" style="flex:0;white-space:nowrap">Car is flat now = 0°</button> <label class="chk"><input type="checkbox" id="swapTilt"> Swap front/side</label></div>
     <div class="slider-row">Coast when you let go <input type="checkbox" id="coast" style="flex:0"></div>
@@ -189,7 +236,7 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- saved settings ----
-const DEFAULTS = { roles:{}, invert:{}, mode:'normal', steerPct:90, trim:0, coast:false, drift:false, drivetrain:'awd', rollHelp:15, homeSpeed:35, tiltZero:{a:0,b:0}, swapTilt:false };
+const DEFAULTS = { roles:{}, invert:{}, mode:'normal', steerPct:90, trim:0, coast:false, drift:false, drivetrain:'awd', rollHelp:15, homeSpeed:35, tiltZero:{a:0,b:0}, swapTilt:false, cmPerTurn:10, turnGain:100 };
 let cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('rayanAudi') || '{}'));
 for (const k in cfg.roles) if (cfg.roles[k] === 'drive') cfg.roles[k] = 'front';   // old setting
 const save = () => localStorage.setItem('rayanAudi', JSON.stringify(cfg));
@@ -208,7 +255,12 @@ let busy = false;
 let tilt = null;               // raw hub tilt {a, b}
 let tiltSteer = false, phoneSteer = 0;
 // return-to-start
-let path = [], recording = false, returning = false, homeRef = null, subscribedRef = null, homeProgress = 0;
+let path = [], recording = false, returning = false, homeRef = null, homeProgress = 0;
+const subscribed = new Set();
+// map: car position in cm, heading in radians (0 = up)
+const WHEELBASE = 20, MAX_WHEEL_ANGLE = 28;
+let carPose = { x:0, y:0, h:0 }, trail = [{ x:0, y:0 }], startPose = { x:0, y:0, h:0 };
+let mapLast = {}, odoDeg = 0, kmh = 0, lastMoveT = 0, cal1mOdo = null, mapOn = false, mapView = null;
 
 function log(msg) {
   const el = $('log');
@@ -279,7 +331,7 @@ async function connect() {
     ch = await service.getCharacteristic(CHAR);
     await ch.startNotifications();
     ch.addEventListener('characteristicvaluechanged', onNotify);
-    ports = {}; pos = {}; steerCal = null; tilt = null; path = []; recording = false; returning = false; subscribedRef = null; sent = { front:null, rear:null, steer:null };
+    ports = {}; pos = {}; steerCal = null; tilt = null; path = []; recording = false; returning = false; subscribed.clear(); mapLast = {}; sent = { front:null, rear:null, steer:null };
     setStatus('Connected', 'ok');
     $('banner').style.display = 'none';
     $('connBtn').textContent = '✕';
@@ -304,7 +356,7 @@ async function connect() {
   }
 }
 function onDisconnected() {
-  ch = null; ports = {}; steerCal = null; battery = null; calibrating = false; returning = false; recording = false; subscribedRef = null; tilt = null;
+  ch = null; ports = {}; steerCal = null; battery = null; calibrating = false; returning = false; recording = false; subscribed.clear(); mapLast = {}; tilt = null; kmh = 0;
   setStatus('Not connected'); showBattery(); renderPorts();
   $('connBtn').textContent = 'Connect'; $('connBtn').classList.add('primary');
   log('disconnected');
@@ -367,7 +419,13 @@ async function tick() {
   const max = MODES[cfg.mode];
   const speed = Math.round(drive * max);
   const t = carTilt();
-  Dashboard.update({ speed: returning ? -cfg.homeSpeed : speed, drive, steer, mode:cfg.mode, drift:cfg.drift, drivetrain:drivetrainNow(), battery, connected:!!ch, calibrating,
+  trackMotion(steer);
+  const shownSteer = $('steer').classList.contains('active') ? null : (returning ? steerNorm(steer) : steer);
+  if (shownSteer !== null) $('wheel').style.setProperty('--rot', (shownSteer * 120) + 'deg');
+  const gear = returning ? 'R' : speed > 0 ? 'D' : speed < 0 ? 'R' : (kmh > 0.05 ? 'N' : 'P');
+  for (const g of ['D','N','R']) $('g' + g).classList.toggle('on', gear === g || (g === 'N' && gear === 'P'));
+  Dashboard.update({ kmh, gear, odometer: odoDeg / 360 * cfg.cmPerTurn / 100,
+                     homeDistance: Math.hypot(carPose.x - startPose.x, carPose.y - startPose.y) / 100, speed: returning ? -cfg.homeSpeed : speed, drive, steer, mode:cfg.mode, drift:cfg.drift, drivetrain:drivetrainNow(), battery, connected:!!ch, calibrating,
                      pitch: t ? t.pitch : null, roll: t ? t.roll : null, returning, homeProgress, recording, pathLength: path.length });
 
   if (!ch || busy || calibrating) return;
@@ -375,8 +433,7 @@ async function tick() {
   if (returning) { if (Math.abs(drive) > 0.2) { returning = false; log('return cancelled by driver'); } else return; }
   busy = true;
   try {
-    const ref = refPort();
-    if (ref !== undefined && ref !== subscribedRef) { subscribe(ref, 2); subscribedRef = ref; }
+    for (const p of [...portsWithRole('front'), ...portsWithRole('rear')]) if (!subscribed.has(p)) { subscribe(p, 2); subscribed.add(p); }
     // drivetrain: the axle that is not driven goes to neutral (+ a small "roll help" push against gear drag)
     const dt = drivetrainNow();
     const free = v => 'free:' + (v === 0 ? 0 : Math.sign(v) * cfg.rollHelp);
@@ -454,6 +511,7 @@ function record() {
 function setStart() {
   if (!ch) return;
   path = []; recording = true; homeProgress = 0;
+  resetMap();
   log('start point saved');
   flash($('startBtn'), '✓ Saved');
 }
@@ -476,7 +534,7 @@ async function returnHome() {
     if (Math.abs(delta) < 3) continue;
     const dir = -Math.sign(delta);                         // which way the wheel motor must turn
     if (dir !== lastDir && lastDir !== 0) { driveAll(0); lastSpeed = 0; await sleep(250); }
-    if (sp !== undefined && steerCal) { motorGoto(sp, steerCal.center + cfg.trim + seg.steer); if (dir !== lastDir) await sleep(250); }
+    if (sp !== undefined && steerCal) { sent.steer = Math.round(steerCal.center + cfg.trim + seg.steer); motorGoto(sp, sent.steer); if (dir !== lastDir) await sleep(250); }
     lastDir = dir;
     let lastPos = pos[ref], stillSince = Date.now();
     while (returning) {
@@ -499,6 +557,103 @@ async function returnHome() {
   if (arrived) { homeProgress = 100; setStatus('Parked at start 🅿', 'ok'); navigator.vibrate?.(300); }
   path = []; recording = true;                           // keep remembering from here
 }
+// ---- map: dead reckoning from wheel motor + steering angle ----
+function steerNorm(fallback) {
+  const sp = portsWithRole('steer')[0];
+  if (sp === undefined || !steerCal || sent.steer === null) return fallback || 0;
+  const v = (sent.steer - steerCal.center - cfg.trim) / (steerCal.range * 0.92) * steerCal.dir * (cfg.invert[sp] ? -1 : 1);
+  return Math.max(-1, Math.min(1, v));
+}
+function mapRef() {
+  // the free-rolling axle measures real ground speed best (driven wheels can spin)
+  const dt = drivetrainNow();
+  const f = portsWithRole('front')[0], r = portsWithRole('rear')[0];
+  if (dt === 'rwd' && f !== undefined) return f;
+  if (dt === 'fwd' && r !== undefined) return r;
+  return r ?? f;
+}
+function trackMotion(steerInput) {
+  const ref = mapRef();
+  if (ref === undefined || pos[ref] === undefined) { kmh *= 0.8; return; }
+  const now = performance.now(), cur = pos[ref];
+  const last = mapLast[ref];
+  mapLast = { [ref]: { pos:cur, t:now } };
+  if (!last) return;
+  const raw = cur - last.pos, dtS = Math.max(0.001, (now - last.t) / 1000);
+  const d = raw * (cfg.invert[ref] ? -1 : 1) / 360 * cfg.cmPerTurn;      // cm, + = forward
+  kmh = kmh * 0.7 + Math.abs(d / dtS) * 0.036 * 0.3;
+  if (kmh < 0.01) kmh = 0;
+  if (!raw) return;
+  odoDeg += Math.abs(raw);
+  const ang = steerNorm(steerInput) * MAX_WHEEL_ANGLE * Math.PI / 180;
+  carPose.h += d / WHEELBASE * Math.tan(ang) * cfg.turnGain / 100;
+  carPose.x += d * Math.sin(carPose.h);
+  carPose.y -= d * Math.cos(carPose.h);
+  const lp = trail[trail.length - 1];
+  if (Math.hypot(carPose.x - lp.x, carPose.y - lp.y) > 1.5) { trail.push({ x:carPose.x, y:carPose.y }); if (trail.length > 6000) trail.shift(); }
+}
+function resetMap() { carPose = { x:0, y:0, h:0 }; startPose = { x:0, y:0, h:0 }; trail = [{ x:0, y:0 }]; mapView = null; }
+
+function drawMap() {
+  if (!mapOn) return;
+  const cv = $('map'), box = $('mapBox');
+  const dpr = devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // view: fit everything, at least 1.2 m across, smooth zoom
+  let minX = Math.min(carPose.x, startPose.x), maxX = Math.max(carPose.x, startPose.x), minY = Math.min(carPose.y, startPose.y), maxY = Math.max(carPose.y, startPose.y);
+  for (const p of trail) { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; }
+  const span = Math.max(300, (maxX - minX) * 1.25, (maxY - minY) * 1.25 * W / H);
+  const target = { cx:(minX + maxX) / 2, cy:(minY + maxY) / 2, scale: W / span };
+  mapView = mapView ? { cx: mapView.cx + (target.cx - mapView.cx) * .15, cy: mapView.cy + (target.cy - mapView.cy) * .15, scale: mapView.scale + (target.scale - mapView.scale) * .15 } : target;
+  const { cx, cy, scale } = mapView;
+  const X = x => W / 2 + (x - cx) * scale, Y = y => H / 2 + (y - cy) * scale;
+  // ground + grid (10 cm fine, 1 m strong)
+  g.fillStyle = '#0a0f0c'; g.fillRect(0, 0, W, H);
+  for (const [step, col] of [[10, 'rgba(120,255,180,.06)'], [100, 'rgba(120,255,180,.18)']]) {
+    if (step * scale < 6) continue;
+    g.strokeStyle = col; g.lineWidth = 1; g.beginPath();
+    for (let x = Math.floor((cx - W / 2 / scale) / step) * step; x < cx + W / 2 / scale; x += step) { g.moveTo(X(x), 0); g.lineTo(X(x), H); }
+    for (let y = Math.floor((cy - H / 2 / scale) / step) * step; y < cy + H / 2 / scale; y += step) { g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); }
+    g.stroke();
+  }
+  // trail (fades from old to new)
+  if (trail.length > 1) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 7; g.beginPath();
+    trail.forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); g.lineTo(X(carPose.x), Y(carPose.y)); g.stroke();
+    g.strokeStyle = cfg.drift ? '#f5a623' : '#e3192b'; g.lineWidth = 3; g.stroke();
+  }
+  // way home
+  if (returning) {
+    g.setLineDash([6, 6]); g.strokeStyle = '#2ecc71'; g.lineWidth = 2; g.beginPath();
+    g.moveTo(X(carPose.x), Y(carPose.y)); g.lineTo(X(startPose.x), Y(startPose.y)); g.stroke(); g.setLineDash([]);
+  }
+  // start flag
+  const sx = X(startPose.x), sy = Y(startPose.y);
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx, sy - 22); g.stroke();
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { g.fillStyle = (r + c) % 2 ? '#000' : '#fff'; g.fillRect(sx + c * 5, sy - 22 + r * 5, 5, 5); }
+  g.fillStyle = 'rgba(46,204,113,.25)'; g.beginPath(); g.arc(sx, sy, 8, 0, 7); g.fill();
+  // car (to scale: about 33 x 20 cm, never smaller than 14 px)
+  const L = Math.max(22, 33 * scale), Wd = Math.max(13, 20 * scale);
+  g.save(); g.translate(X(carPose.x), Y(carPose.y)); g.rotate(carPose.h);
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(-Wd / 2 + 2, -L / 2 + 3, Wd, L);
+  g.fillStyle = '#111'; for (const [wx, wy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(wx * Wd / 2 - 3, wy * L * .3 - 4, 6, 8);
+  g.fillStyle = '#d8dde4'; roundRect(g, -Wd / 2 + 2, -L / 2, Wd - 4, L, 4); g.fill();
+  g.fillStyle = '#e3192b'; g.fillRect(-Wd / 2 + 2, L * .1, Wd - 4, 3);
+  g.fillStyle = '#1b2430'; roundRect(g, -Wd / 2 + 4, -L / 2 + L * .18, Wd - 8, L * .22, 2); g.fill();
+  g.fillStyle = '#ffe9a8'; g.fillRect(-Wd / 2 + 3, -L / 2, 3, 2); g.fillRect(Wd / 2 - 6, -L / 2, 3, 2);
+  g.restore();
+  // scale bar + info
+  const barCm = scale * 100 > W * .5 ? 10 : 100;
+  g.fillStyle = '#9fb'; g.fillRect(10, H - 14, barCm * scale, 3); g.font = '10px system-ui'; g.fillText(barCm === 100 ? '1 m' : '10 cm', 10, H - 18);
+  $('mapInfo').textContent = 'Home ' + (Math.hypot(carPose.x - startPose.x, carPose.y - startPose.y) / 100).toFixed(2) + ' m · Driven ' + (odoDeg / 360 * cfg.cmPerTurn / 100).toFixed(1) + ' m';
+}
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+setInterval(drawMap, 60);
+
 function flash(btn, text) { const old = btn.textContent; btn.textContent = text; setTimeout(() => btn.textContent = old, 1200); }
 
 function stopAll() {
@@ -511,6 +666,7 @@ function stopAll() {
 // ---- touch pads (multi-touch: one finger each) ----
 function makePad(el, axis, onChange) {
   const knob = el.querySelector('.knob');
+  const travelPad = axis === 'y' ? 30 : 50;
   let id = null;
   const update = e => {
     const r = el.getBoundingClientRect();
@@ -519,7 +675,7 @@ function makePad(el, axis, onChange) {
     else { v = (e.clientX - r.left) / r.width * 2 - 1; }
     v = Math.max(-1, Math.min(1, v * 1.15));
     if (Math.abs(v) < 0.06) v = 0;
-    const travel = (axis === 'y' ? r.height : r.width) / 2 - 50;
+    const travel = (axis === 'y' ? r.height - 52 : r.width) / 2 - travelPad;
     knob.style.transform = axis === 'y' ? `translateY(${-v * travel}px)` : `translateX(${v * travel}px)`;
     onChange(v);
   };
@@ -529,7 +685,22 @@ function makePad(el, axis, onChange) {
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 makePad($('throttle'), 'y', v => input.touchDrive = v);
-makePad($('steer'), 'x', v => input.touchSteer = v);
+// steering wheel: grab it and turn it (up to 120° each way), it springs back when you let go
+(function makeWheel(el) {
+  const wheel = $('wheel');
+  let id = null, lastA = 0, rot = 0;
+  const angleOf = e => { const r = wheel.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+  const show = () => { wheel.style.setProperty('--rot', rot + 'deg'); input.touchSteer = Math.abs(rot) < 4 ? 0 : rot / 120; };
+  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); el.classList.add('active'); lastA = angleOf(e); });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const a = angleOf(e); let d = a - lastA; lastA = a;
+    if (d > 180) d -= 360; if (d < -180) d += 360;
+    rot = Math.max(-120, Math.min(120, rot + d)); show();
+  });
+  const end = e => { if (e.pointerId !== id) return; id = null; el.classList.remove('active'); rot = 0; show(); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+})($('steer'));
 
 // ---- keyboard (laptop) ----
 const keys = new Set();
@@ -558,6 +729,17 @@ $('driftBtn').addEventListener('click', () => { cfg.drift = !cfg.drift; save(); 
 $('connBtn').addEventListener('click', connect);
 $('stopBtn').addEventListener('click', stopAll);
 $('homeBtn').addEventListener('click', returnHome);
+$('mapBtn').addEventListener('click', () => { mapOn = !mapOn; document.body.classList.toggle('mapmode', mapOn); $('mapBtn').classList.toggle('on', mapOn); mapView = null; });
+$('mapFit').addEventListener('click', () => { mapView = null; });
+$('mapClear').addEventListener('click', () => { const keep = { ...carPose }; trail = [{ x:keep.x, y:keep.y }]; });
+function showCm() { $('cmTurnVal').textContent = ' ' + cfg.cmPerTurn.toFixed(1) + ' cm per motor turn'; }
+showCm();
+$('cal1m').addEventListener('click', () => {
+  if (cal1mOdo === null) { cal1mOdo = odoDeg; $('cal1m').textContent = '✓ I drove 1 m'; return; }
+  const deg = odoDeg - cal1mOdo; cal1mOdo = null; $('cal1m').textContent = '▶ Start 1 m test';
+  if (deg < 90) { flash($('cal1m'), 'Too short - try again'); return; }
+  cfg.cmPerTurn = 100 * 360 / deg; save(); showCm();
+});
 $('startBtn').addEventListener('click', setStart);
 $('tiltBtn').addEventListener('click', async () => {
   try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (_) {}
@@ -592,6 +774,7 @@ bindSlider('steerPct', 'steerPct', v => v + '%');
 bindSlider('trim', 'trim', v => (v > 0 ? '+' : '') + v + '°');
 bindSlider('homeSpeed', 'homeSpeed', v => v + '%');
 bindSlider('rollHelp', 'rollHelp', v => v + '%');
+bindSlider('turnGain', 'turnGain', v => v + '%');
 $('rollHelp').addEventListener('input', () => { sent.front = sent.rear = null; });
 $('swapTilt').checked = cfg.swapTilt;
 $('swapTilt').addEventListener('change', () => { cfg.swapTilt = $('swapTilt').checked; save(); });
