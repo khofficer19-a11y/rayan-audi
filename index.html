@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Rayan's Audi</title>
+<style>
+  :root { --bg:#0b0d10; --panel:#161a20; --line:#2a313b; --text:#eef1f5; --dim:#8a94a3; --red:#e3192b; --green:#2ecc71; --amber:#f5a623; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; touch-action:none; }
+  button { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  button.primary { background:var(--red); border-color:var(--red); font-weight:700; }
+  button.on { background:#fff; color:#000; border-color:#fff; font-weight:700; }
+  button:disabled { opacity:.4; }
+
+  #app { display:flex; flex-direction:column; height:100%; padding:10px 14px; gap:10px; }
+  header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; letter-spacing:.5px; }
+  header h1 span { color:var(--red); }
+  .pill { font-size:13px; padding:5px 10px; border-radius:20px; background:var(--panel); border:1px solid var(--line); color:var(--dim); white-space:nowrap; }
+  .pill.ok { color:var(--green); border-color:var(--green); }
+  .pill.warn { color:var(--amber); border-color:var(--amber); }
+  .spacer { flex:1; }
+
+  main { flex:1; display:grid; grid-template-columns:1fr minmax(170px,.8fr) 1.3fr; gap:14px; min-height:0; }
+  .pad { position:relative; background:var(--panel); border:1px solid var(--line); border-radius:22px; touch-action:none; overflow:hidden; }
+  .pad .label { position:absolute; top:10px; left:0; right:0; text-align:center; font-size:12px; color:var(--dim); letter-spacing:2px; pointer-events:none; }
+  .track { position:absolute; background:#0e1116; border-radius:40px; }
+  #throttle .track { left:50%; width:70px; margin-left:-35px; top:36px; bottom:16px; }
+  #steer .track { top:50%; height:70px; margin-top:-35px; left:16px; right:16px; }
+  .knob { position:absolute; width:86px; height:86px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#ff4d5c,var(--red)); box-shadow:0 6px 18px rgba(227,25,43,.45); pointer-events:none; transition:transform .12s ease-out; }
+  .pad.active .knob { transition:none; }
+  #throttle .knob { left:50%; top:50%; margin:-43px 0 0 -43px; }
+  #steer .knob { left:50%; top:50%; margin:-43px 0 0 -43px; }
+  .center-line { position:absolute; background:var(--line); pointer-events:none; }
+  #throttle .center-line { left:20%; right:20%; top:50%; height:2px; }
+  #steer .center-line { top:20%; bottom:20%; left:50%; width:2px; }
+
+  .middle { display:flex; flex-direction:column; gap:10px; min-height:0; }
+  .gauge { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:10px; text-align:center; }
+  .gauge .big { font-size:40px; font-weight:800; line-height:1; }
+  .gauge .small { font-size:12px; color:var(--dim); margin-top:4px; }
+  .modes { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .modes button { padding:10px 4px; font-size:14px; }
+  #driftBtn.on { background:var(--amber); border-color:var(--amber); color:#000; }
+  #stopBtn { flex:1; min-height:60px; background:#2a0d10; border:2px solid var(--red); color:#fff; font-size:22px; font-weight:800; border-radius:18px; }
+  .row { display:flex; gap:6px; }
+  .row button { flex:1; padding:10px 4px; font-size:14px; }
+
+  #banner { display:none; background:#3a1d00; border:1px solid var(--amber); color:#ffd59a; padding:10px 12px; border-radius:12px; font-size:14px; }
+
+  /* settings */
+  #settings { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; padding:14px; z-index:10; }
+  #settings.open { display:flex; }
+  .sheet { background:var(--bg); border:1px solid var(--line); border-radius:20px; padding:16px; width:min(640px,100%); max-height:100%; overflow:auto; touch-action:pan-y; }
+  .sheet h2 { margin:0 0 6px; font-size:18px; }
+  .sheet p { color:var(--dim); font-size:13px; margin:4px 0 12px; }
+  .port { display:grid; grid-template-columns:40px 1fr auto auto auto; gap:8px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .port b { font-size:20px; color:var(--red); }
+  .port .name { font-size:13px; color:var(--dim); }
+  select { font:inherit; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px; }
+  label.chk { display:flex; align-items:center; gap:4px; font-size:13px; color:var(--dim); }
+  .slider-row { display:flex; align-items:center; gap:10px; margin:10px 0; font-size:14px; }
+  .slider-row input { flex:1; }
+  #log { font-family:ui-monospace,Consolas,monospace; font-size:11px; color:var(--dim); max-height:90px; overflow:auto; background:#06080a; border-radius:10px; padding:6px; margin-top:10px; white-space:pre-wrap; }
+
+  @media (orientation:portrait) {
+    main { grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr; }
+    .middle { grid-column:1 / span 2; }
+    #stopBtn { min-height:50px; }
+  }
+</style>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Rayan's <span>Audi</span></h1>
+    <span class="pill" id="status">Not connected</span>
+    <span class="pill" id="battery">🔋 --</span>
+    <span class="spacer"></span>
+    <button id="fullBtn" title="Full screen">⛶</button>
+    <button id="setBtn">⚙ Setup</button>
+    <button id="connBtn" class="primary">Connect</button>
+  </header>
+  <div id="banner"></div>
+
+  <main>
+    <div class="pad" id="throttle">
+      <div class="label">GAS / REVERSE</div>
+      <div class="track"></div><div class="center-line"></div>
+      <div class="knob"></div>
+    </div>
+
+    <div class="middle">
+      <div id="dashboard"></div>
+      <div class="modes">
+        <button data-mode="slow">Slow</button>
+        <button data-mode="normal">Normal</button>
+        <button data-mode="turbo">Turbo</button>
+      </div>
+      <button id="stopBtn">STOP</button>
+      <div class="row">
+        <button id="driftBtn">🔥 Drift</button>
+        <button id="lightBtn">💡 Light</button>
+        <button id="calBtn">🎯 Center</button>
+      </div>
+    </div>
+
+    <div class="pad" id="steer">
+      <div class="label">STEERING</div>
+      <div class="track"></div><div class="center-line"></div>
+      <div class="knob"></div>
+    </div>
+  </main>
+</div>
+
+<div id="settings">
+  <div class="sheet">
+    <h2>Setup motors</h2>
+    <p>Connect first. Tap <b>Test</b> to see which motor moves, then choose what it does. Drift mode drives only the <b>Rear drive</b> motor. Settings are saved on this phone.</p>
+    <div id="portList"><p>No motors found yet. Connect to the car.</p></div>
+
+    <div class="slider-row">Steering amount <input type="range" id="steerPct" min="40" max="100" step="5"><span id="steerPctVal"></span></div>
+    <div class="slider-row">Steering trim <input type="range" id="trim" min="-30" max="30" step="1"><span id="trimVal"></span></div>
+    <div class="slider-row">Coast when you let go <input type="checkbox" id="coast" style="flex:0"></div>
+
+    <div class="row" style="margin-top:10px">
+      <button id="calBtn2">🎯 Calibrate steering</button>
+      <button id="offBtn">⏻ Turn hub off</button>
+      <button id="closeSet" class="primary">Done</button>
+    </div>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script src="dashboard.js"></script>
+<script>
+'use strict';
+// ---- LEGO Wireless Protocol 3.0 ----
+const SERVICE = '00001623-1212-efde-1623-785feabcd123';
+const CHAR    = '00001624-1212-efde-1623-785feabcd123';
+const MOTOR_TYPES = {
+  0x26:'Medium motor', 0x2E:'Large motor', 0x2F:'XL motor',
+  0x30:'Medium angular motor', 0x31:'Large angular motor',
+  0x41:'Small angular motor', 0x4B:'Medium angular motor', 0x4C:'Large angular motor'
+};
+const MODES = { slow:35, normal:65, turbo:100 };
+const LED_PORT = 0x32;
+const LED_COLORS = [ [9,'red'], [6,'green'], [3,'blue'], [10,'white'], [7,'yellow'], [1,'pink'], [0,'off'] ];
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---- saved settings ----
+const DEFAULTS = { roles:{}, invert:{}, mode:'normal', steerPct:90, trim:0, coast:false, drift:false };
+let cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('rayanAudi') || '{}'));
+for (const k in cfg.roles) if (cfg.roles[k] === 'drive') cfg.roles[k] = 'front';   // old setting
+const save = () => localStorage.setItem('rayanAudi', JSON.stringify(cfg));
+
+// ---- state ----
+let device = null, ch = null;
+let ports = {};          // port -> type id
+let pos = {};            // port -> encoder degrees
+let battery = null;
+let steerCal = null;     // {center, range}
+let calibrating = false;
+let ledIndex = 0;
+let input = { touchDrive:0, touchSteer:0, keyDrive:0, keySteer:0 };
+let sent = { front:null, rear:null, steer:null };
+let busy = false;
+
+function log(msg) {
+  const el = $('log');
+  el.textContent = (new Date().toLocaleTimeString() + '  ' + msg + '\n' + el.textContent).slice(0, 4000);
+}
+function setStatus(text, kind) {
+  const s = $('status'); s.textContent = text; s.className = 'pill' + (kind ? ' ' + kind : '');
+}
+
+// ---- sending (one write at a time) ----
+let queue = Promise.resolve();
+function send(bytes) {
+  if (!ch) return Promise.resolve();
+  const msg = new Uint8Array([bytes.length + 2, 0x00, ...bytes]);
+  queue = queue.then(() => ch.writeValueWithoutResponse ? ch.writeValueWithoutResponse(msg) : ch.writeValue(msg))
+               .catch(e => log('send error: ' + e.message));
+  return queue;
+}
+const int32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, Math.round(v), true); return [...b]; };
+const motorSpeed = (p, speed, maxPower = 100) => send([0x81, p, 0x11, 0x07, speed & 0xFF, maxPower, 0x00]);
+const motorPower = (p, power) => send([0x81, p, 0x11, 0x51, 0x00, power & 0xFF]);     // 0 = float (coast)
+const motorGoto  = (p, deg, speed = 100) => send([0x81, p, 0x11, 0x0D, ...int32(deg), speed, 100, 126, 0x00]);
+const subscribe  = (p, mode) => send([0x41, p, mode, 1, 0, 0, 0, 1]);
+const setLed     = color => send([0x81, LED_PORT, 0x11, 0x51, 0x00, color]);
+
+// ---- receiving ----
+function onNotify(e) {
+  const dv = e.target.value;
+  if (dv.byteLength < 3) return;
+  const type = dv.getUint8(2);
+  if (type === 0x04) {                       // hub attached I/O
+    const p = dv.getUint8(3), ev = dv.getUint8(4);
+    if (ev === 0) { delete ports[p]; log('port ' + portName(p) + ' detached'); }
+    else if (dv.byteLength >= 7) {
+      const t = dv.getUint16(5, true);
+      if (p < 0x32) { ports[p] = t; log('port ' + portName(p) + ': ' + (MOTOR_TYPES[t] || 'device 0x' + t.toString(16))); }
+    }
+    renderPorts();
+  } else if (type === 0x45) {                // port value
+    const p = dv.getUint8(3);
+    if (dv.byteLength >= 8) pos[p] = dv.getInt32(4, true);
+  } else if (type === 0x01) {                // hub property
+    if (dv.getUint8(3) === 0x06 && dv.getUint8(4) === 0x06) { battery = dv.getUint8(5); showBattery(); }
+  } else if (type === 0x05) {
+    log('hub error for command 0x' + dv.getUint8(3).toString(16));
+  }
+}
+function showBattery() {
+  const b = $('battery');
+  b.textContent = '🔋 ' + (battery == null ? '--' : battery + '%');
+  b.className = 'pill' + (battery == null ? '' : battery < 20 ? ' warn' : ' ok');
+}
+const portName = p => 'ABCDEF'[p] || ('#' + p);
+const portsWithRole = role => Object.keys(ports).map(Number).filter(p => MOTOR_TYPES[ports[p]] && cfg.roles[p] === role);
+
+// ---- connect ----
+async function connect() {
+  if (device && device.gatt.connected) { device.gatt.disconnect(); return; }
+  if (!navigator.bluetooth) { showBanner(); return; }
+  try {
+    setStatus('Choose the hub…');
+    device = await navigator.bluetooth.requestDevice({ filters:[{ services:[SERVICE] }], optionalServices:[SERVICE] });
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+    setStatus('Connecting…');
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE);
+    ch = await service.getCharacteristic(CHAR);
+    await ch.startNotifications();
+    ch.addEventListener('characteristicvaluechanged', onNotify);
+    ports = {}; pos = {}; steerCal = null; sent = { front:null, rear:null, steer:null };
+    setStatus('Connected: ' + (device.name || 'hub'), 'ok');
+    $('connBtn').textContent = 'Disconnect';
+    $('connBtn').classList.remove('primary');
+    send([0x01, 0x06, 0x02]);              // battery updates on
+    setLed(LED_COLORS[ledIndex][0]);
+    try { await navigator.wakeLock?.request('screen'); } catch (_) {}
+    await sleep(800);                       // hub reports its motors
+    renderPorts();
+    if (!Object.keys(ports).some(p => MOTOR_TYPES[ports[p]])) log('no motors reported yet');
+    if (portsWithRole('steer').length) calibrate();
+    else if (!portsWithRole('front').length && !portsWithRole('rear').length) openSettings();
+  } catch (e) {
+    log('connect failed: ' + e.message);
+    setStatus(e.name === 'NotFoundError' ? 'Not connected' : 'Connect failed', e.name === 'NotFoundError' ? '' : 'warn');
+  }
+}
+function onDisconnected() {
+  ch = null; ports = {}; steerCal = null; battery = null; calibrating = false;
+  setStatus('Not connected'); showBattery(); renderPorts();
+  $('connBtn').textContent = 'Connect'; $('connBtn').classList.add('primary');
+  log('disconnected');
+}
+
+// ---- steering calibration: find both end stops, center between them ----
+async function runToStop(p, speed) {
+  motorSpeed(p, speed, 50);
+  await sleep(250);
+  let last = pos[p], still = 0;
+  for (let t = 0; t < 4000; t += 80) {
+    await sleep(80);
+    if (pos[p] === undefined) continue;
+    if (last !== undefined && Math.abs(pos[p] - last) <= 1) { if (++still >= 3) break; } else still = 0;
+    last = pos[p];
+  }
+  motorSpeed(p, 0, 50);
+  await sleep(100);
+  return pos[p];
+}
+async function calibrate() {
+  const p = portsWithRole('steer')[0];
+  if (p === undefined || !ch) { log('no steering motor chosen'); return; }
+  if (calibrating) return;
+  calibrating = true; steerCal = null;
+  setStatus('Centering steering…', 'warn');
+  await subscribe(p, 2);
+  await sleep(200);
+  const dir = cfg.invert[p] ? -1 : 1;
+  const a = await runToStop(p, -40 * dir);
+  const b = await runToStop(p, 40 * dir);
+  if (a === undefined || b === undefined || Math.abs(b - a) < 20) {
+    log('calibration failed (positions ' + a + ', ' + b + ')');
+    setStatus('Steering not found', 'warn');
+  } else {
+    steerCal = { center:(a + b) / 2, range:Math.abs(b - a) / 2, low:Math.min(a, b), dir: b > a ? 1 : -1 };
+    log('steering range ' + Math.round(steerCal.range * 2) + '°');
+    motorGoto(p, steerCal.center + cfg.trim);
+    setStatus('Ready: ' + (device?.name || 'hub'), 'ok');
+  }
+  sent.steer = null;
+  calibrating = false;
+}
+
+// ---- control loop ----
+const gamepadValues = () => {
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null;
+  if (!gp) return { drive:0, steer:0 };
+  const dz = v => Math.abs(v) < 0.12 ? 0 : v;
+  const trig = (gp.buttons[7]?.value || 0) - (gp.buttons[6]?.value || 0);
+  return { drive: dz(trig) || dz(-gp.axes[1] || 0), steer: dz(gp.axes[2] ?? 0) || dz(gp.axes[0] || 0) };
+};
+function pick(...vals) { for (const v of vals) if (v) return v; return 0; }
+
+async function tick() {
+  const gp = gamepadValues();
+  const drive = pick(input.touchDrive, input.keyDrive, gp.drive);
+  const steer = pick(input.touchSteer, input.keySteer, gp.steer);
+  const max = MODES[cfg.mode];
+  const speed = Math.round(drive * max);
+  Dashboard.update({ speed, drive, steer, mode:cfg.mode, drift:cfg.drift, battery, connected:!!ch, calibrating });
+
+  if (!ch || busy || calibrating) return;
+  busy = true;
+  try {
+    // drift = rear-wheel drive: front motor spins free, rear motor does all the work
+    const front = cfg.drift ? 'free' : speed;
+    const drivePorts = (role, value) => {
+      for (const p of portsWithRole(role)) {
+        if (value === 'free') { motorPower(p, 0); continue; }
+        const s = cfg.invert[p] ? -value : value;
+        if (s === 0 && cfg.coast) motorPower(p, 0); else motorSpeed(p, s);
+      }
+    };
+    if (front !== sent.front) { drivePorts('front', front); sent.front = front; }
+    if (speed !== sent.rear)  { drivePorts('rear', speed); sent.rear = speed; }
+    const sp = portsWithRole('steer')[0];
+    if (sp !== undefined && steerCal) {
+      const amount = steerCal.range * (cfg.drift ? 100 : cfg.steerPct) / 100 * 0.92;   // full lock in drift
+      const target = Math.round(steerCal.center + cfg.trim + steer * amount * steerCal.dir * (cfg.invert[sp] ? -1 : 1));
+      if (sent.steer === null || Math.abs(target - sent.steer) >= 2) { motorGoto(sp, target); sent.steer = target; }
+    }
+    await queue;
+  } finally { busy = false; }
+}
+setInterval(tick, 50);
+
+function stopAll() {
+  input.touchDrive = input.keyDrive = 0;
+  for (const p of [...portsWithRole('front'), ...portsWithRole('rear')]) motorSpeed(p, 0);
+  sent.front = sent.rear = 0;
+}
+
+// ---- touch pads (multi-touch: one finger each) ----
+function makePad(el, axis, onChange) {
+  const knob = el.querySelector('.knob');
+  let id = null;
+  const update = e => {
+    const r = el.getBoundingClientRect();
+    let v;
+    if (axis === 'y') { v = -((e.clientY - r.top) / r.height * 2 - 1); }
+    else { v = (e.clientX - r.left) / r.width * 2 - 1; }
+    v = Math.max(-1, Math.min(1, v * 1.15));
+    if (Math.abs(v) < 0.06) v = 0;
+    const travel = (axis === 'y' ? r.height : r.width) / 2 - 50;
+    knob.style.transform = axis === 'y' ? `translateY(${-v * travel}px)` : `translateX(${v * travel}px)`;
+    onChange(v);
+  };
+  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); el.classList.add('active'); update(e); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) update(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; el.classList.remove('active'); knob.style.transform = ''; onChange(0); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+makePad($('throttle'), 'y', v => input.touchDrive = v);
+makePad($('steer'), 'x', v => input.touchSteer = v);
+
+// ---- keyboard (laptop) ----
+const keys = new Set();
+function keyUpdate() {
+  input.keyDrive = (keys.has('ArrowUp') || keys.has('w') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('s') ? 1 : 0);
+  input.keySteer = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
+}
+addEventListener('keydown', e => { if (e.key === ' ') { stopAll(); return; } keys.add(e.key.length === 1 ? e.key.toLowerCase() : e.key); keyUpdate(); });
+addEventListener('keyup', e => { keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); keyUpdate(); });
+
+// ---- buttons ----
+function renderModes() { document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === cfg.mode)); }
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { cfg.mode = b.dataset.mode; save(); renderModes(); sent.front = sent.rear = null; }));
+function renderDrift() { $('driftBtn').classList.toggle('on', cfg.drift); }
+$('driftBtn').addEventListener('click', () => { cfg.drift = !cfg.drift; save(); renderDrift(); sent = { front:null, rear:null, steer:null }; });
+$('connBtn').addEventListener('click', connect);
+$('stopBtn').addEventListener('click', stopAll);
+$('calBtn').addEventListener('click', calibrate);
+$('calBtn2').addEventListener('click', calibrate);
+$('lightBtn').addEventListener('click', () => {
+  ledIndex = (ledIndex + 1) % LED_COLORS.length;
+  setLed(LED_COLORS[ledIndex][0]);
+  $('lightBtn').textContent = '💡 ' + LED_COLORS[ledIndex][1];
+});
+$('offBtn').addEventListener('click', () => { if (confirm('Turn the hub off?')) send([0x02, 0x01]); });
+$('fullBtn').addEventListener('click', async () => {
+  try { await document.documentElement.requestFullscreen(); await screen.orientation?.lock?.('landscape'); } catch (_) {}
+});
+
+// ---- settings sheet ----
+function openSettings() { renderPorts(); $('settings').classList.add('open'); }
+$('setBtn').addEventListener('click', openSettings);
+$('closeSet').addEventListener('click', () => {
+  $('settings').classList.remove('open');
+  if (ch && portsWithRole('steer').length && !steerCal) calibrate();
+});
+function bindSlider(id, key, fmt) {
+  const el = $(id), val = $(id + 'Val');
+  el.value = cfg[key]; val.textContent = fmt(cfg[key]);
+  el.addEventListener('input', () => { cfg[key] = Number(el.value); val.textContent = fmt(cfg[key]); save(); sent.steer = null; });
+}
+bindSlider('steerPct', 'steerPct', v => v + '%');
+bindSlider('trim', 'trim', v => (v > 0 ? '+' : '') + v + '°');
+$('coast').checked = cfg.coast;
+$('coast').addEventListener('change', () => { cfg.coast = $('coast').checked; save(); });
+
+function renderPorts() {
+  const list = $('portList');
+  const motorPorts = Object.keys(ports).map(Number).filter(p => MOTOR_TYPES[ports[p]]).sort();
+  if (!motorPorts.length) { list.innerHTML = '<p>No motors found yet. Connect to the car.</p>'; return; }
+  list.innerHTML = '';
+  for (const p of motorPorts) {
+    const row = document.createElement('div');
+    row.className = 'port';
+    row.innerHTML = `<b>${portName(p)}</b><span class="name">${MOTOR_TYPES[ports[p]]}</span>
+      <select><option value="">Not used</option><option value="front">Front drive</option><option value="rear">Rear drive</option><option value="steer">Steering</option></select>
+      <label class="chk"><input type="checkbox"> Reverse</label>
+      <button>Test</button>`;
+    const sel = row.querySelector('select'), inv = row.querySelector('input'), test = row.querySelector('button');
+    sel.value = cfg.roles[p] || '';
+    inv.checked = !!cfg.invert[p];
+    sel.addEventListener('change', () => {
+      if (sel.value === 'steer') for (const q of Object.keys(cfg.roles)) if (cfg.roles[q] === 'steer') cfg.roles[q] = '';
+      cfg.roles[p] = sel.value; save(); steerCal = null; sent = { front:null, rear:null, steer:null }; renderPorts();
+    });
+    inv.addEventListener('change', () => { cfg.invert[p] = inv.checked; save(); steerCal = null; sent = { front:null, rear:null, steer:null }; });
+    test.addEventListener('click', async () => { motorSpeed(p, 30, 40); await sleep(500); motorSpeed(p, 0); });
+    list.appendChild(row);
+  }
+}
+
+function showBanner() {
+  const b = $('banner');
+  b.style.display = 'block';
+  b.textContent = window.isSecureContext
+    ? 'Bluetooth is not available here. Open this page in Chrome on Android (or Chrome/Edge on a laptop) and turn Bluetooth on.'
+    : 'This page must be opened from an https:// link for Bluetooth to work.';
+}
+if (!navigator.bluetooth) showBanner();
+Dashboard.init($('dashboard'));
+renderModes(); renderDrift(); showBattery();
+</script>
+</body>
+</html>
