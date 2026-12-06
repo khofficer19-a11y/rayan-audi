@@ -67,9 +67,12 @@ function startPeer() {
   peer.on('open', () => setStatus('Waiting for Rayan\'s app…', 'warn'));
   peer.on('connection', conn => {
     // the app connected: send it the video
+    setStatus('Rayan’s app found - connecting…', 'warn');
+    conn.on('error', e => setStatus('Link error: ' + (e.type || e.message), 'warn'));
     conn.on('open', () => {
       const call = peer.call(conn.peer, stream);
       viewers.set(conn.peer, call);
+      call.on('error', e => setStatus('Video error: ' + (e.type || e.message), 'warn'));
       setStatus('Sending video to Rayan\'s app ✓', 'ok');
       call.on('close', () => { viewers.delete(conn.peer); if (!viewers.size) setStatus('Waiting for Rayan\'s app…', 'warn'); });
     });

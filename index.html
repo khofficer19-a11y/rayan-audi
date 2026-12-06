@@ -681,7 +681,7 @@ function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcT
 setInterval(drawMap, 60);
 
 // ---- camera (old phone on the car, video comes phone-to-phone over WebRTC) ----
-let camPeer = null, camConn = null, camOn = false, camTry = 0;
+let camPeer = null, camConn = null, camOn = false, camTry = 0, camStage = 0;
 function loadPeerLib() {
   if (window.Peer) return Promise.resolve();
   return new Promise((res, rej) => {
@@ -709,20 +709,25 @@ async function startCamera() {
   if (!code) return;
   if (code.length !== 6) { camMessage('The camera code has 6 numbers.'); return; }
   cfg.camCode = code; save(); $('camCode').value = code;
-  const attempt = ++camTry;
+  const attempt = ++camTry; camStage = 0;
   $('camBtn').textContent = '⏳';
+  camMessage('Looking for camera ' + code + '…');
   try { await loadPeerLib(); } catch (_) { stopCamera(); camMessage('Could not load the camera helper. Is the phone on the internet?'); return; }
   camPeer = new Peer();
   camPeer.on('open', () => {
+    camStage = 1;
     camConn = camPeer.connect('rayan-audi-cam-' + code, { reliable: true });
+    camConn.on('open', () => { if (attempt === camTry) { camStage = 2; camMessage('Camera found ✓ Starting video…'); } });
     camConn.on('close', () => { if (camOn && attempt === camTry) { stopCamera(); camMessage('Camera disconnected.'); } });
   });
   camPeer.on('call', call => {
     call.answer();
+    camStage = 3;
+    call.on('error', e => camMessage('Video error: ' + (e.type || e.message)));
     call.on('stream', st => {
       if (attempt !== camTry) return;
       const v = $('camVideo'); v.srcObject = st; v.play().catch(() => {});
-      camOn = true; document.body.classList.add('cammode');
+      camOn = true; document.body.classList.add('cammode'); $('banner').style.display = 'none';
       $('camBtn').classList.add('on'); $('camBtn').textContent = '📷';
     });
     call.on('close', () => { if (camOn && attempt === camTry) { stopCamera(); camMessage('Camera stopped.'); } });
@@ -734,7 +739,13 @@ async function startCamera() {
       ? 'Camera ' + code + ' not found. On the old phone open the camera page and tap Start camera. Wrong code? Change it in ⚙ Setup.'
       : 'Camera problem: ' + e.type);
   });
-  setTimeout(() => { if (!camOn && attempt === camTry) { stopCamera(); camMessage('The camera did not answer. Check both phones have internet and the camera page is started.'); } }, 20000);
+  setTimeout(() => {
+    if (camOn || attempt !== camTry) return;
+    const stage = camStage; stopCamera();
+    camMessage(stage < 1 ? 'Could not reach the camera service. Is this device on the internet?'
+      : stage < 2 ? 'Camera ' + code + ' did not answer. On the old phone the camera page must be open, started, and say "Waiting for Rayan’s app". Keep its screen on (use 🌙 Dark, not the power button).'
+      : 'Camera found, but the video could not get through. Put both devices on the same Wi-Fi and try again.');
+  }, 20000);
 }
 
 function flash(btn, text) { const old = btn.textContent; btn.textContent = text; setTimeout(() => btn.textContent = old, 1200); }
