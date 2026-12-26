@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rayan's Daily Learning</title>
+<style>
+:root{--blue:#0057a8;--yellow:#ffd500;--green:#1fa34a;--red:#c62828;--ink:#1d2433;--bg:#fff8e1}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;font-size:1.05rem}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+header{background:var(--blue);color:#fff;border-radius:18px;padding:16px 20px;border-bottom:8px solid var(--yellow)}
+header h1{margin:0;font-size:1.5rem}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-weight:700}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.tab{font:inherit;font-weight:700;border:3px solid #d5dbe8;background:#fff;border-radius:14px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+.tab.on{background:var(--yellow);border-color:#e0b800}
+.tab.done::after{content:" ⭐"}
+.card{background:#fff;border-radius:18px;padding:16px 18px;margin:14px 0;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.card h2{margin:0 0 4px;font-size:1.3rem;color:var(--blue)}
+.time{color:#777;font-size:.9rem;margin-bottom:8px}
+.fact{background:#f4f7ff;border-left:6px solid var(--blue);border-radius:10px;padding:10px 12px;margin:10px 0}
+.ar{direction:rtl;text-align:right;font-family:"Traditional Arabic","Amiri","Segoe UI",Arial,sans-serif;font-size:1.7rem;line-height:1.9}
+.words{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;direction:rtl}
+.word{background:#fff8e1;border:3px solid var(--yellow);border-radius:14px;padding:6px 14px;text-align:center}
+.word small{display:block;direction:ltr;font-size:.85rem;font-family:"Segoe UI",Arial,sans-serif;color:#555}
+.q{margin:16px 0}
+.lbl{font-weight:700;margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{font:inherit;border:3px solid #d5dbe8;background:#fff;border-radius:14px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+.opt.right{background:#d8f5e0;border-color:var(--green);font-weight:700}
+.opt.wrong{background:#fde2e2;border-color:var(--red)}
+.opt:disabled{cursor:default}
+.fb{font-weight:700;min-height:1.4em;margin-top:4px}
+.fb.ok{color:var(--green)} .fb.no{color:var(--red)}
+input[type=text],textarea{width:100%;font:inherit;padding:10px;border:3px solid #d5dbe8;border-radius:12px}
+textarea{min-height:70px;resize:vertical}
+textarea.ar{font-size:1.4rem}
+.chk{display:flex;align-items:center;gap:10px;margin:8px 0;font-weight:600;cursor:pointer}
+.chk input{width:26px;height:26px}
+.btn{font:inherit;font-weight:700;border:0;border-radius:14px;padding:12px 22px;cursor:pointer;color:#fff;background:var(--blue);font-size:1.05rem}
+.btn.g{background:var(--green)} .btn.s{background:#777}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.center{text-align:center}.big{font-size:2.2rem}
+pre{white-space:pre-wrap;background:#f4f7ff;border-radius:12px;padding:10px;max-height:260px;overflow:auto;font:inherit;font-size:.9rem}
+.msg{min-height:1.5em;color:var(--green);font-weight:700}
+.note{font-size:.85rem;color:#777}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🚗 Rayan's Daily Learning</h1>
+  <div>Four short parts every day, about 30 minutes. Each finished part gives you a ⭐.</div>
+  <div class="stats"><span id="sDay"></span><span id="sStars"></span><span id="sStreak"></span></div>
+</header>
+<div class="tabs" id="tabs"></div>
+<div id="page"></div>
+<p class="note">Your answers save on this device by themselves. When you finish, press "Send to dad".</p>
+</div>
+<script>
+/* ---------- CONTENT: 20 days. Child-facing Islamic content is kept to facts and practices (no verse/hadith text). Dad: check it before use. ---------- */
+const DAYS=[
+{love:{f:"A car engine works in 4 strokes: Intake (air and fuel come in), Compression (squeeze), Power (spark, boom, push), Exhaust (gases go out).",q:["What comes right after Compression?",["Intake","Power","Exhaust"],1],o:"Explain the 4 strokes to dad using your hands or a LEGO piece. What did he ask you?"},
+ ar:{w:[["سيارة","car"],["عجلة","wheel"],["محرك","engine"]],s:"السيارة سريعة.",se:"The car is fast.",q:["What does محرك mean?",["wheel","engine","door"],1]},
+ qu:{n:"الفاتحة",e:"Al-Fatiha",m:"The Opening",v:7,f:"It is the first surah of the Quran. We read it in every rak'ah of every prayer.",q:["How many verses does Al-Fatiha have?",["5","7","10"],1]},
+ su:{t:"Say \"Bismillah\" before you eat or drink.",q:["What do we say before eating?",["Alhamdulillah","Bismillah","In sha Allah"],1]}},
+{love:{f:"A gasoline engine uses a spark plug to light the fuel. A diesel engine has no spark plug: it squeezes the air so hard that it gets hot enough to light the fuel by itself.",q:["What lights the fuel in a diesel engine?",["A spark plug","Hot squeezed air","A battery"],1],o:"Name 3 vehicles you think use diesel. Why do you think so?"},
+ ar:{w:[["باب","door"],["نافذة","window"],["مفتاح","key"]],s:"فتحت باب السيارة.",se:"I opened the car door.",q:["What does مفتاح mean?",["key","window","road"],0]},
+ qu:{n:"الناس",e:"An-Nas",m:"Mankind",v:6,f:"It is the LAST surah of the Quran (number 114). We ask Allah to protect us from the whisperer who puts bad thoughts in hearts.",q:["What is the last surah of the Quran?",["Al-Ikhlas","Al-Falaq","An-Nas"],2]},
+ su:{t:"Eat and drink with your right hand.",q:["Which hand do we eat with?",["Right","Left","Either"],0]}},
+{love:{f:"A turbocharger uses the hot exhaust gas to spin a small turbine. The turbine pushes MORE air into the engine, so it can burn more fuel and make more power.",q:["What spins the turbo?",["The wheels","Exhaust gas","The radio"],1],o:"Your favorite car, the Nissan GT-R R34, has TWO turbos. Why would someone want two?"},
+ ar:{w:[["طريق","road"],["إشارة","sign / signal"],["سرعة","speed"]],s:"الطريق طويل.",se:"The road is long.",q:["What does سرعة mean?",["road","speed","sign"],1]},
+ qu:{n:"الفلق",e:"Al-Falaq",m:"The Daybreak",v:5,f:"We ask Allah to protect us from the evil of what He created, from the darkness of night, and from people who envy.",q:["Al-Falaq and An-Nas are both about…",["Asking Allah for protection","A story of a prophet","Fasting"],0]},
+ su:{t:"Say \"As-salamu alaykum\" when you meet someone.",q:["What is the reply to As-salamu alaykum?",["Wa alaykum as-salam","Bismillah","Ameen"],0]}},
+{love:{f:"Torque is the twisting force of the engine (how hard it pushes). Horsepower is how fast the engine can do work. A truck needs lots of torque; a race car needs lots of horsepower.",q:["A tow truck pulling a heavy bus needs lots of…",["Torque","Paint","Speakers"],0],o:"Which LEGO motor feels like it has more torque: a small one or a big one? Test it and write what you saw."},
+ ar:{w:[["بيت","house"],["أب","father"],["أم","mother"]],s:"أحب أبي وأمي.",se:"I love my father and my mother.",q:["What does بيت mean?",["house","father","mother"],0]},
+ qu:{n:"الإخلاص",e:"Al-Ikhlas",m:"Sincerity",v:4,f:"It teaches that Allah is One, He needs no one, and nothing is like Him.",q:["What is the main message of Al-Ikhlas?",["Allah is One","The story of the elephant","The Day of Judgment"],0]},
+ su:{t:"Smile at people: a smile is a kind of charity (sadaqah).",q:["A smile to your brother is…",["A charity","Rude","Nothing"],0]}},
+{love:{f:"When a car turns, the outside wheel travels farther than the inside wheel. The DIFFERENTIAL is a set of gears that lets the two wheels spin at different speeds.",q:["Why does a car need a differential?",["So wheels can spin at different speeds in a turn","To make the horn louder","To hold fuel"],0],o:"Look at a LEGO Technic differential (if you have one). Turn one wheel and hold the other. What happens?"},
+ ar:{w:[["كتاب","book"],["قلم","pen"],["مدرسة","school"]],s:"أقرأ كتابا في المدرسة.",se:"I read a book at school.",q:["What does قلم mean?",["book","pen","school"],1]},
+ qu:{n:"المسد",e:"Al-Masad",m:"The Palm Fiber",v:5,f:"It is about Abu Lahab, the Prophet's uncle, who fought against Islam and hurt the Prophet ﷺ.",q:["Al-Masad is about…",["Abu Lahab","Prophet Musa","The night of Qadr"],0]},
+ su:{t:"When you sneeze, say \"Alhamdulillah\". The person who hears says \"Yarhamuk Allah\".",q:["What do you say after you sneeze?",["Alhamdulillah","Bismillah","Subhanallah"],0]}},
+{love:{f:"ABS (anti-lock brakes) stops the wheels from locking when you brake hard, so the driver can still steer.",q:["What does ABS help the driver do while braking hard?",["Steer","Play music","Go faster"],0],o:"Why is it dangerous if the wheels lock and slide?"},
+ ar:{w:[["ماء","water"],["خبز","bread"],["تفاح","apple"]],s:"أشرب الماء.",se:"I drink water.",q:["What does خبز mean?",["water","bread","apple"],1]},
+ qu:{n:"النصر",e:"An-Nasr",m:"The Help / Victory",v:3,f:"It talks about Allah's help and victory, and people entering Islam in big groups. We should then praise Allah and ask forgiveness.",q:["How many verses are in An-Nasr?",["3","6","9"],0]},
+ su:{t:"Sleep on your right side.",q:["Which side is sunnah to sleep on?",["Right","Left","Back"],0]}},
+{love:{f:"The Nissan Skyline GT-R R34 has the famous RB26DETT engine: 2.6 liters, 6 cylinders in a straight line, and two turbos. It also has all-wheel drive.",q:["How many cylinders does the RB26 engine have?",["4","6","8"],1],o:"If you could tune your LEGO R34, what 3 things would you change and why?"},
+ ar:{w:[["شمس","sun"],["قمر","moon"],["نجم","star"]],s:"الشمس كبيرة.",se:"The sun is big.",q:["What does قمر mean?",["sun","moon","star"],1]},
+ qu:{n:"الكافرون",e:"Al-Kafirun",m:"The Disbelievers",v:6,f:"It teaches that a Muslim worships only Allah, and does not mix his worship with other religions.",q:["Al-Kafirun has how many verses?",["4","6","8"],1]},
+ su:{t:"Say salam when you enter your home.",q:["What do you say when you enter the house?",["As-salamu alaykum","Goodbye","Nothing"],0]}},
+{love:{f:"An electric car has a battery and an electric motor instead of an engine. When it slows down, the motor works backwards and charges the battery. This is called regenerative braking.",q:["What does regenerative braking do?",["Charges the battery","Fills the fuel tank","Turns on the lights"],0],o:"Which is better for a mechanic to learn: gasoline cars or electric cars? Give 2 reasons."},
+ ar:{w:[["أحمر","red"],["أزرق","blue"],["أخضر","green"]],s:"سيارتي حمراء.",se:"My car is red.",q:["What does أزرق mean?",["red","blue","green"],1]},
+ qu:{n:"الكوثر",e:"Al-Kawthar",m:"Abundance",v:3,f:"It is the SHORTEST surah in the Quran. Al-Kawthar is a river of great good that Allah gave the Prophet ﷺ.",q:["What is the shortest surah in the Quran?",["Al-Kawthar","Al-Fatiha","Al-Baqarah"],0]},
+ su:{t:"Drink while sitting, in three sips.",q:["How is it sunnah to drink?",["Sitting, in 3 sips","Running","In one big gulp"],0]}},
+{love:{f:"In coding, a VARIABLE is a box with a name that holds a value. Example: speed = 50. Later you can change it: speed = 80.",q:["After speed = 50 and then speed = 80, what is speed?",["50","80","130"],1],o:"In your Audi app, what variables do you think it uses? (Hint: speed, lights…) Name 3."},
+ ar:{w:[["كبير","big"],["صغير","small"],["سريع","fast"]],s:"الفيل كبير والقطة صغيرة.",se:"The elephant is big and the cat is small.",q:["What does صغير mean?",["big","small","fast"],1]},
+ qu:{n:"الفيل",e:"Al-Fil",m:"The Elephant",v:5,f:"An army with elephants came to destroy the Ka'bah. Allah sent flocks of birds with small stones that stopped them.",q:["What did Allah send against the army of the elephant?",["Birds","Rain","Lions"],0]},
+ su:{t:"Brush your teeth (the Prophet ﷺ loved the miswak).",q:["The Prophet ﷺ cleaned his teeth with a…",["Miswak","Rock","Nothing"],0]}},
+{love:{f:"A LOOP repeats code again and again. Example: 'repeat 10 times: blink the lights'. Loops save you from writing the same line 10 times.",q:["Which needs a loop?",["Blink lights 10 times","Turn on once","Say hello one time"],0],o:"Write in English (not code) a loop for your LEGO car, like 'repeat 3 times: …'"},
+ ar:{w:[["يكتب","he writes"],["يقرأ","he reads"],["يبني","he builds"]],s:"أنا أبني سيارة من الليغو.",se:"I build a car from LEGO.",q:["What does يبني mean?",["he writes","he reads","he builds"],2]},
+ qu:{n:"قريش",e:"Quraysh",m:"The tribe of Quraysh",v:4,f:"Quraysh was the tribe of the Prophet ﷺ in Makkah. Allah kept them safe on their winter and summer trade journeys, so they should worship Him.",q:["Quraysh is the name of…",["A tribe","A river","A mountain"],0]},
+ su:{t:"Help at home: the Prophet ﷺ helped his family with the housework.",q:["Did the Prophet ﷺ help at home?",["Yes","No"],0]}},
+{love:{f:"IF / ELSE lets code make decisions. Example: IF the button is pressed, go forward. ELSE, stop.",q:["IF it is raining → take umbrella, ELSE → sunglasses. It is sunny. What do you take?",["Umbrella","Sunglasses","Both"],1],o:"Write one IF/ELSE rule for your Audi app (for example, about the lights)."},
+ ar:{w:[["صديق","friend"],["أخ","brother"],["جار","neighbor"]],s:"صديقي صادق.",se:"My friend is honest.",q:["What does جار mean?",["friend","brother","neighbor"],2]},
+ qu:{n:"العصر",e:"Al-Asr",m:"Time",v:3,f:"Allah swears by time: all people are losing, except those who believe, do good, and remind each other of truth and patience.",q:["Who is NOT losing, in Surah Al-Asr?",["Those who believe and do good","Those who sleep a lot","Those who are rich"],0]},
+ su:{t:"Be kind to animals. Give them water and never hurt them.",q:["How should we treat animals?",["Kindly","Roughly","Ignore them always"],0]}},
+{love:{f:"A website is made of 3 languages: HTML builds the parts (titles, buttons), CSS makes it look good (colors, sizes), and JavaScript makes it DO things (clicks, games).",q:["Which one changes the colors of a website?",["HTML","CSS","JavaScript"],1],o:"You want to build a website. What will it be about? Write 3 pages it will have."},
+ ar:{w:[["مسجد","mosque"],["صلاة","prayer"],["وضوء","ablution (wudu)"]],s:"أذهب إلى المسجد للصلاة.",se:"I go to the mosque to pray.",q:["What does صلاة mean?",["mosque","prayer","wudu"],1]},
+ qu:{n:"نوح",e:"Prophet Nuh (Noah)",m:"Story day",v:null,f:"Prophet Nuh ﷺ called his people to Allah for a very long time. Allah told him to build the ARK (a big ship). The believers and animals were saved from the great flood.",q:["Which prophet built the ark?",["Ibrahim","Nuh","Yusuf"],1]},
+ su:{t:"Remove something harmful from the road, like a stone or glass. It is a good deed.",q:["You see glass on the sidewalk. What do you do?",["Move it away safely / tell an adult","Kick it","Ignore it"],0]}},
+{love:{f:"Your Audi app talks to the LEGO hub with Bluetooth Low Energy (BLE). The app sends small messages like 'motor A, speed 60' and the hub does it.",q:["How does your app talk to the LEGO hub?",["Bluetooth","A cable","Wi-Fi only"],0],o:"What new button would you add to your Audi app? What should it do?"},
+ ar:{w:[["يد","hand"],["عين","eye"],["قلب","heart"]],s:"أغسل يدي قبل الأكل.",se:"I wash my hands before eating.",q:["What does قلب mean?",["hand","eye","heart"],2]},
+ qu:{n:"الماعون",e:"Al-Ma'un",m:"Small Kindnesses",v:7,f:"It warns people who push away orphans, do not feed the poor, are careless about prayer, and refuse even small help to others.",q:["Al-Ma'un teaches us to…",["Help others, even in small things","Only help rich people","Never share"],0]},
+ su:{t:"Tell the truth, always. Honesty leads to good.",q:["You broke something by mistake. What do you do?",["Tell the truth","Hide it","Blame someone"],0]}},
+{love:{f:"Gears: when a SMALL gear turns a BIG gear, the big gear turns slower but stronger (more torque). Big gear turning small gear = faster but weaker.",q:["You want your LEGO car to go FASTER. Which do you use?",["Big gear drives small gear","Small gear drives big gear"],0],o:"Build a gear test with LEGO. Which setup climbed a ramp better: fast or strong?"},
+ ar:{w:[["حاسوب","computer"],["شاشة","screen"],["برنامج","program"]],s:"أكتب برنامجا على الحاسوب.",se:"I write a program on the computer.",q:["What does شاشة mean?",["computer","screen","program"],1]},
+ qu:{n:"التكاثر",e:"At-Takathur",m:"Competing for More",v:8,f:"It warns that wanting more and more things (money, toys, showing off) can distract people from what matters, until they reach the grave.",q:["At-Takathur warns about…",["Always wanting more","Being kind","Praying"],0]},
+ su:{t:"Say \"Jazak Allahu khayran\" (may Allah reward you with good) to thank someone.",q:["How do we thank someone the sunnah way?",["Jazak Allahu khayran","Bye","Nothing"],0]}},
+{love:{f:"The radiator and coolant keep the engine from overheating. Engine oil makes the metal parts slide smoothly so they don't wear out.",q:["What stops the engine from getting too hot?",["Coolant and radiator","The horn","Seat belts"],0],o:"Ask dad: when was the car's oil last changed? Write what he says."},
+ ar:{w:[["وقود","fuel"],["زيت","oil"],["فرامل","brakes"]],s:"السيارة تحتاج إلى وقود.",se:"The car needs fuel.",q:["What does فرامل mean?",["fuel","oil","brakes"],2]},
+ qu:{n:"القارعة",e:"Al-Qari'ah",m:"The Striking Calamity",v:11,f:"It describes the Day of Judgment. People whose good deeds are heavy on the scale will be in a happy life.",q:["On the Day of Judgment, good deeds are put on…",["The scale","A shelf","A car"],0]},
+ su:{t:"Visit or call someone who is sick.",q:["A friend is sick at home. A sunnah thing to do is…",["Visit or call him","Forget him","Laugh"],0]}},
+{love:{f:"A race car's wing pushes the car DOWN onto the road (downforce). More downforce = more grip in turns.",q:["What does a spoiler/wing do?",["Pushes the car down for grip","Makes it lighter","Holds luggage"],0],o:"Add a wing to a LEGO car. Does it look like a race car now? Draw or describe it."},
+ ar:{w:[["صباح","morning"],["مساء","evening"],["ليل","night"]],s:"صباح الخير يا أبي.",se:"Good morning, dad.",q:["What does مساء mean?",["morning","evening","night"],1]},
+ qu:{n:"الزلزلة",e:"Az-Zalzalah",m:"The Earthquake",v:8,f:"On the Day of Judgment, whoever did even a tiny bit of good (as small as an atom) will see it, and whoever did a tiny bit of bad will see it.",q:["Even a tiny good deed…",["Will be seen and counted","Does not matter"],0]},
+ su:{t:"Enter the masjid with your right foot.",q:["Which foot first into the masjid?",["Right","Left"],0]}},
+{love:{f:"AI learns from LOTS of examples. Show it thousands of cat pictures, and it learns what a cat looks like. It finds patterns.",q:["How does AI learn?",["From many examples","By sleeping","It knows everything already"],0],o:"Ask Claude one smart question about cars today. Write the question and what you learned."},
+ ar:{w:[["سلام","peace"],["صدق","honesty"],["صبر","patience"]],s:"الصبر مفتاح الفرج.",se:"Patience is the key to relief.",q:["What does صبر mean?",["peace","honesty","patience"],2]},
+ qu:{n:"القدر",e:"Al-Qadr",m:"The Night of Decree",v:5,f:"The Quran was sent down on Laylat al-Qadr, a night better than a thousand months. It is in the last ten nights of Ramadan.",q:["Laylat al-Qadr is better than…",["1,000 months","10 days","1 year"],0]},
+ su:{t:"Don't waste water, even when you make wudu.",q:["Making wudu with the tap running the whole time is…",["Wasting water","Good"],0]}},
+{love:{f:"DEBUGGING means finding and fixing mistakes (bugs) in code. Good coders test small pieces, read error messages, and change one thing at a time.",q:["Your code does not work. What is the best first step?",["Read the error message","Delete everything","Give up"],0],o:"Tell about a bug you had in the Audi app (the camera?). How was it fixed?"},
+ ar:{w:[["بحر","sea"],["جبل","mountain"],["شجرة","tree"]],s:"البحر أزرق والشجرة خضراء.",se:"The sea is blue and the tree is green.",q:["What does جبل mean?",["sea","mountain","tree"],1]},
+ qu:{n:"العلق",e:"Al-Alaq",m:"The Clinging Clot",v:19,f:"Its first verses were the FIRST revelation to the Prophet ﷺ, in the cave of Hira. The first word was \"Iqra\" (Read!). Angel Jibril brought it.",q:["What was the first word revealed?",["Iqra (Read)","Salam","Qul (Say)"],0]},
+ su:{t:"Stay calm when you are angry: be quiet, sit down, or make wudu.",q:["You lost a game and feel angry. Sunnah way?",["Stay calm, sit, or make wudu","Shout","Throw the controller"],0]}},
+{love:{f:"Tire pressure in the US is measured in PSI. Too low = the tire wears out and wastes fuel. Too high = less grip. The right number is on a sticker inside the driver's door.",q:["Where do you find the right tire pressure?",["Sticker in the driver's door","On the radio","On the roof"],0],o:"With dad, check the sticker in his car door. What PSI is written?"},
+ ar:{w:[["يأكل","he eats"],["يشرب","he drinks"],["ينام","he sleeps"]],s:"آكل وأشرب ثم أنام.",se:"I eat and drink, then I sleep.",q:["What does ينام mean?",["he eats","he drinks","he sleeps"],2]},
+ qu:{n:"العاديات",e:"Al-Adiyat",m:"The Charging Horses",v:11,f:"Allah swears by fast horses charging in battle. It reminds us that people are often ungrateful to Allah, and love wealth very much.",q:["Al-Adiyat begins with an oath by…",["Charging horses","Fish","Mountains"],0]},
+ su:{t:"Share food or give a small gift. Gifts make people love each other.",q:["Giving gifts makes people…",["Love each other","Angry"],0]}},
+{love:{f:"A mechanic uses a diagnostic scanner (OBD-II) plugged under the dashboard. The car's computer tells the scanner what is wrong with a code, like P0300 = misfire.",q:["What tool reads the car's error codes?",["OBD-II scanner","Hammer","Paintbrush"],0],o:"You want to be a mechanic. Write 3 things you will learn this month to get closer."},
+ ar:{w:[["سائق","driver"],["ميكانيكي","mechanic"],["مهندس","engineer"]],s:"أريد أن أصبح ميكانيكيا.",se:"I want to become a mechanic.",q:["What does مهندس mean?",["driver","mechanic","engineer"],2]},
+ qu:{n:"البينة",e:"Al-Bayyinah",m:"The Clear Proof",v:8,f:"It says the clear proof came: a messenger reading pure pages. People were only asked to worship Allah sincerely, pray, and give zakah.",q:["Al-Bayyinah means…",["The Clear Proof","The Night","The Sun"],0]},
+ su:{t:"Say \"In sha Allah\" when you talk about something you will do later.",q:["\"I will finish my LEGO car tomorrow, ___\"",["In sha Allah","Bismillah","Ameen"],0]}}
+];
+
+/* ---------- STATE ---------- */
+const KEY="rayanDailyLearning_v1";
+let S={day:0,doneDates:{},ans:{},lastDate:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+
+/* move to next day when previous day is finished and it's a new date */
+const T=today();
+function dayDone(i){const a=S.ans[i];return a&&a.love&&a.love.done&&a.ar&&a.ar.done&&a.qu&&a.qu.done&&a.su&&a.su.done;}
+if(dayDone(S.day)&&S.doneDates[S.day]!==T)S.day++;
+save();
+const DI=S.day%DAYS.length, D=DAYS[DI];
+const A=S.ans[S.day]||(S.ans[S.day]={date:T});
+let cur=0;
+
+function stars(){let n=0;for(const k in S.ans)for(const p of["love","ar","qu","su"])if(S.ans[k][p]&&S.ans[k][p].done)n++;return n;}
+function streak(){const ds=Object.values(S.doneDates).sort();let s=0,d=new Date();for(;;){const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(ds.includes(k)){s++;d.setDate(d.getDate()-1);}else if(s===0&&k===T){d.setDate(d.getDate()-1);}else break;}return s;}
+function head(){document.getElementById("sDay").textContent="📅 Day "+(S.day+1);document.getElementById("sStars").textContent="⭐ "+stars()+" stars";document.getElementById("sStreak").textContent="🔥 "+streak()+"-day streak";}
+
+const PARTS=[["love","🚗 Cars & Code","8 min"],["ar","✍️ Arabic","10 min"],["qu","📖 Quran","7 min"],["su","🌙 Sunnah","5 min"],["end","📨 Send to dad",""]];
+function tabs(){const t=document.getElementById("tabs");t.innerHTML="";PARTS.forEach((p,i)=>{const b=el("button","tab"+(i===cur?" on":"")+(A[p[0]]&&A[p[0]].done?" done":""),p[1]);b.type="button";b.onclick=()=>{cur=i;render();};t.appendChild(b);});}
+
+function mcq(box,part,q){
+  const a=A[part]||(A[part]={});
+  const d=el("div","q");d.appendChild(el("div","lbl",q[0]));
+  const o=el("div","opts"),fb=el("div","fb");
+  const btns=q[1].map((txt,i)=>{const b=el("button","opt",txt);b.type="button";b.onclick=()=>{a.pick=i;a.right=i===q[2];save();show();check();};o.appendChild(b);return b;});
+  function show(){if(a.pick==null)return;btns.forEach((b,i)=>{b.disabled=true;if(i===q[2])b.classList.add("right");else if(i===a.pick)b.classList.add("wrong");});fb.className="fb "+(a.right?"ok":"no");fb.textContent=a.right?"✅ Correct!":"❌ Not this time. The green one is right. Remember it!";}
+  show();d.appendChild(o);d.appendChild(fb);box.appendChild(d);
+}
+function area(box,part,key,label,rtl){
+  const a=A[part]||(A[part]={});const d=el("div","q");d.appendChild(el("div","lbl",label));
+  const t=el("textarea",rtl?"ar":"");if(rtl)t.dir="rtl";t.value=a[key]||"";t.oninput=()=>{a[key]=t.value;save();check();};d.appendChild(t);box.appendChild(d);
+}
+function tick(box,part,key,label){
+  const a=A[part]||(A[part]={});const l=el("label","chk");const c=el("input");c.type="checkbox";c.checked=!!a[key];c.onchange=()=>{a[key]=c.checked;save();check();};l.appendChild(c);l.appendChild(el("span",null,label));box.appendChild(l);
+}
+let checkFn=()=>{};
+function check(){checkFn();}
+
+function finishBtn(box,part,ready){
+  const r=el("div","row");const b=el("button","btn g","✅ Done with this part");b.type="button";
+  checkFn=()=>{b.disabled=!ready();};checkFn();
+  b.onclick=()=>{A[part].done=true;if(dayDone(S.day))S.doneDates[S.day]=T;save();cur=Math.min(cur+1,PARTS.length-1);render();};
+  r.appendChild(b);box.appendChild(r);
+}
+
+function render(){
+  head();tabs();const pg=document.getElementById("page");pg.innerHTML="";
+  const p=PARTS[cur][0];const c=el("div","card");pg.appendChild(c);
+  if(p!=="end"){c.appendChild(el("h2",null,PARTS[cur][1]));c.appendChild(el("div","time","About "+PARTS[cur][2]));}
+  if(p==="love"){
+    c.appendChild(el("div","fact",D.love.f));mcq(c,"love",D.love.q);area(c,"love","open","🛠️ Challenge: "+D.love.o);
+    finishBtn(c,"love",()=>A.love&&A.love.pick!=null&&(A.love.open||"").trim().length>=10);
+  }else if(p==="ar"){
+    c.appendChild(el("div","lbl","Today's 3 words:"));
+    const w=el("div","words");D.ar.w.forEach(([a,e])=>{const x=el("div","word ar",a);x.appendChild(el("small",null,e));w.appendChild(x);});c.appendChild(w);
+    tick(c,"ar","paper","I wrote each word 3 times on paper, neatly ✏️");
+    c.appendChild(el("div","lbl","Today's sentence:"));
+    c.appendChild(el("div","fact ar",D.ar.s));c.appendChild(el("div","note","Meaning: "+D.ar.se));
+    tick(c,"ar","read","I read the sentence out loud to dad 🗣️");
+    area(c,"ar","typed","Copy the sentence here (Arabic keyboard), or write it on paper and show dad:",true);
+    tick(c,"ar","sentPaper","I wrote the sentence on paper");
+    mcq(c,"ar",D.ar.q);
+    finishBtn(c,"ar",()=>A.ar&&A.ar.paper&&A.ar.read&&(A.ar.typed||A.ar.sentPaper)&&A.ar.pick!=null);
+  }else if(p==="qu"){
+    const q=D.qu;c.appendChild(el("div","ar",q.n));
+    c.appendChild(el("div","lbl",q.e+" — \""+q.m+"\""+(q.v?" · "+q.v+" verses":"")));
+    c.appendChild(el("div","fact",q.f));
+    if(q.v)tick(c,"qu","recite","I recited (or listened to) this surah 3 times 🎧");
+    else tick(c,"qu","recite","I told dad this story in my own words 🗣️");
+    mcq(c,"qu",q.q);
+    area(c,"qu","learn","What is ONE thing you learned from this today?");
+    finishBtn(c,"qu",()=>A.qu&&A.qu.recite&&A.qu.pick!=null&&(A.qu.learn||"").trim().length>=5);
+  }else if(p==="su"){
+    c.appendChild(el("div","lbl","Sunnah of the day:"));c.appendChild(el("div","fact",D.su.t));
+    mcq(c,"su",D.su.q);
+    tick(c,"su","plan","I will do this sunnah today, in sha Allah 🤲");
+    area(c,"su","how","When and where will you do it today?");
+    finishBtn(c,"su",()=>A.su&&A.su.pick!=null&&A.su.plan&&(A.su.how||"").trim().length>=3);
+  }else{
+    const done=dayDone(S.day);
+    c.classList.add("center");
+    c.appendChild(el("div","big",done?"🏆":"⏳"));
+    c.appendChild(el("h2",null,done?"Day "+(S.day+1)+" finished! Great job, Rayan!":"Finish all 4 parts first"));
+    c.appendChild(el("p",null,done?"Send today's answers to dad. Tomorrow a new day opens.":"You still have parts without a ⭐."));
+    const txt=report();const pre=el("pre",null,txt);c.appendChild(pre);
+    const r=el("div","row");r.style.justifyContent="center";
+    const dl=el("button","btn","💾 Save answers file");dl.type="button";
+    const cp=el("button","btn g","📋 Copy answers");cp.type="button";
+    const m=el("div","msg");
+    dl.onclick=()=>{const b=new Blob([txt],{type:"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="Rayan-day-"+(S.day+1)+"-"+T+".txt";document.body.appendChild(a);a.click();a.remove();m.textContent="Saved in Downloads. Email it to dad or show him.";};
+    cp.onclick=()=>{navigator.clipboard?navigator.clipboard.writeText(txt).then(()=>m.textContent="Copied! Paste it in a message to dad.",()=>m.textContent="Select the text and press Ctrl+C."):m.textContent="Select the text and press Ctrl+C.";};
+    r.appendChild(dl);r.appendChild(cp);c.appendChild(r);c.appendChild(m);
+  }
+}
+
+function report(){
+  const L=[],a=A,yn=v=>v?"yes":"no",mc=(x,q)=>x&&x.pick!=null?(q[1][x.pick]+(x.right?" (correct)":" (wrong; correct: "+q[1][q[2]]+")")):"—";
+  L.push("RAYAN DAILY LEARNING — Day "+(S.day+1)+" — "+(a.date||T));
+  L.push("Stars total: "+stars()+" · Streak: "+streak()+" days","");
+  L.push("🚗 CARS & CODE: "+D.love.q[0]+" → "+mc(a.love,D.love.q));
+  L.push("Challenge: "+D.love.o);L.push("Answer: "+((a.love&&a.love.open)||"—"),"");
+  L.push("✍️ ARABIC: words "+D.ar.w.map(x=>x[0]).join("، ")+" · wrote 3x on paper: "+yn(a.ar&&a.ar.paper)+" · read sentence aloud: "+yn(a.ar&&a.ar.read));
+  L.push("Sentence: "+D.ar.s+" · copied: "+((a.ar&&a.ar.typed)||(a.ar&&a.ar.sentPaper?"on paper":"—")));
+  L.push(D.ar.q[0]+" → "+mc(a.ar,D.ar.q),"");
+  L.push("📖 QURAN: "+D.qu.e+" · recited/told: "+yn(a.qu&&a.qu.recite));
+  L.push(D.qu.q[0]+" → "+mc(a.qu,D.qu.q));L.push("Learned: "+((a.qu&&a.qu.learn)||"—"),"");
+  L.push("🌙 SUNNAH: "+D.su.t);L.push(D.su.q[0]+" → "+mc(a.su,D.su.q));
+  L.push("Will do it: "+yn(a.su&&a.su.plan)+" · when/where: "+((a.su&&a.su.how)||"—"));
+  return L.join("\n");
+}
+render();
+</script>
+</body>
+</html>
