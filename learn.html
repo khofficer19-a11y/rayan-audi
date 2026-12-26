@@ -53,7 +53,7 @@ pre{white-space:pre-wrap;background:#f4f7ff;border-radius:12px;padding:10px;max-
 <div class="wrap">
 <header>
   <h1>🚗 Rayan's Daily Learning</h1>
-  <div>Four short parts every day, about 30 minutes. Each finished part gives you a ⭐.</div>
+  <div>Four parts every day, about 30–40 minutes. Each finished part gives you a ⭐. Some steps need dad.</div>
   <div class="stats"><span id="sDay"></span><span id="sStars"></span><span id="sStreak"></span></div>
 </header>
 <div class="tabs" id="tabs"></div>
@@ -145,118 +145,203 @@ const DAYS=[
  su:{t:"Say \"In sha Allah\" when you talk about something you will do later.",q:["\"I will finish my LEGO car tomorrow, ___\"",["In sha Allah","Bismillah","Ameen"],0]}}
 ];
 
+/* ---------- EXTRA per day: 2 more Cars & Code questions, 2 more Arabic words ---------- */
+const EXTRA=[
+{lq:[["Which stroke pushes the piston down with force?",["Intake","Power","Exhaust"],1],["What leaves the engine in the Exhaust stroke?",["Fresh air","Burned gases","Oil"],1]],w:[["ضوء","light"],["بنزين","gasoline"]]},
+{lq:[["Which engine has spark plugs?",["Gasoline","Diesel"],0],["Big trucks usually use…",["Diesel","Gasoline"],0]],w:[["مقعد","seat"],["سقف","roof"]]},
+{lq:[["A turbo pushes more ___ into the engine.",["air","water","oil"],0],["\"Turbo lag\" means…",["A short delay before the turbo gives power","The turbo is broken","The car is too fast"],0]],w:[["جسر","bridge"],["مدينة","city"]]},
+{lq:[["Torque is a ___ force.",["twisting","magnetic","pulling only"],0],["Horsepower tells you…",["How fast the engine can do work","How heavy the car is","The car's color"],0]],w:[["أخت","sister"],["جد","grandfather"]]},
+{lq:[["In a turn, which wheel travels farther?",["Inside wheel","Outside wheel"],1],["A differential is made of…",["Gears","Wires","Glass"],0]],w:[["ورقة","paper"],["معلم","teacher"]]},
+{lq:[["ABS stands for…",["Anti-lock Braking System","Auto Battery Starter","Air Bag System"],0],["When the wheels lock on ice, the car…",["Slides","Stops instantly","Flies"],0]],w:[["حليب","milk"],["أرز","rice"]]},
+{lq:[["How many turbos does the RB26 engine have?",["1","2","3"],1],["The GT-R R34 drives…",["All four wheels","Only the front wheels"],0]],w:[["سماء","sky"],["أرض","ground / earth"]]},
+{lq:[["Electric cars store energy in a…",["Battery","Gas tank","Radiator"],0],["An electric motor gives strong torque…",["Right away","Only at high speed"],0]],w:[["أصفر","yellow"],["أسود","black"]]},
+{lq:[["Which is a good variable name?",["speed","x9$!","123"],0],["lights = \"on\". What is stored in lights?",["\"on\"","\"off\"","nothing"],0]],w:[["بطيء","slow"],["قوي","strong"]]},
+{lq:[["repeat 4 times: move 2 steps. How many steps in total?",["6","8","4"],1],["A loop that never stops is called…",["an infinite loop","a variable","a bug fix"],0]],w:[["يلعب","he plays"],["يركض","he runs"]]},
+{lq:[["IF speed > 100 → beep. Speed is 80. Does it beep?",["Yes","No"],1],["IF/ELSE helps a program…",["Make decisions","Draw pictures only"],0]],w:[["عائلة","family"],["ضيف","guest"]]},
+{lq:[["Which language makes a button DO something?",["HTML","CSS","JavaScript"],2],["A website's address is called a…",["URL","Engine","Variable"],0]],w:[["قرآن","Quran"],["دعاء","dua (supplication)"]]},
+{lq:[["BLE stands for Bluetooth…",["Low Energy","Long Engine","Light Emitter"],0],["The LEGO hub controls…",["Motors plugged into its ports","A gasoline engine"],0]],w:[["أذن","ear"],["فم","mouth"]]},
+{lq:[["An 8-tooth gear turns a 24-tooth gear. The big gear turns…",["3 times slower","3 times faster","the same"],0],["To climb a steep ramp you need more…",["Torque","Speed"],0]],w:[["رسالة","message"],["لعبة","game / toy"]]},
+{lq:[["Engine oil reduces…",["Friction","Fuel","The speed limit"],0],["Coolant flows through the…",["Radiator","Trunk","Mirror"],0]],w:[["إطار","tire"],["بطارية","battery"]]},
+{lq:[["More downforce means more…",["Grip","Fuel","Noise"],0],["Downforce gets stronger when the car goes…",["Faster","Slower"],0]],w:[["ظهر","noon"],["يوم","day"]]},
+{lq:[["AI finds ___ in data.",["patterns","gasoline","gears"],0],["If AI learns from bad examples, it…",["Can make mistakes","Is always right"],0]],w:[["رحمة","mercy"],["أمانة","trustworthiness"]]},
+{lq:[["A bug in code is…",["A mistake in the code","A real insect","A fast car"],0],["The best way to fix bugs:",["Change one thing at a time","Change everything at once"],0]],w:[["نهر","river"],["صحراء","desert"]]},
+{lq:[["PSI means pounds per…",["square inch","second","inch of rain"],0],["Low tire pressure wastes…",["Fuel","Music"],0]],w:[["يجلس","he sits"],["يمشي","he walks"]]},
+{lq:[["The OBD-II port is usually…",["Under the dashboard","In the trunk","On the roof"],0],["Code P0300 means…",["Engine misfire","Low tire","Door open"],0]],w:[["طبيب","doctor"],["شرطي","police officer"]]}
+];
+
+/* ---------- HADITH of the day (Sahih al-Bukhari). Texts and numbers written from memory: DAD MUST CHECK against the book before use. ---------- */
+const HAD=[
+{t:"إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",e:"Actions are only by intentions, and every person gets what he intended.",r:"Bukhari 1",q:["This hadith teaches that Allah looks at our…",["Intention (niyyah)","Clothes","Toys"],0]},
+{t:"خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",e:"The best of you are those who learn the Quran and teach it.",r:"Bukhari 5027",q:["Who is the best, in this hadith?",["Who learns the Quran and teaches it","Who is the richest","Who is the fastest"],0]},
+{t:"لاَ يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",e:"None of you truly believes until he loves for his brother what he loves for himself.",r:"Bukhari 13",q:["You got a new LEGO set and your friend has none. This hadith says…",["Want good for him like you want for yourself","Hide it","Show off"],0]},
+{t:"الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ",e:"A Muslim is the one from whose tongue and hand people are safe.",r:"Bukhari 10",q:["A true Muslim does not hurt people with his…",["Tongue and hand","LEGO","Car"],0]},
+{t:"لاَ تَغْضَبْ",e:"A man asked the Prophet ﷺ for advice. He said: \"Do not get angry\", and repeated it several times.",r:"Bukhari 6116",q:["What advice did the Prophet ﷺ repeat?",["Do not get angry","Eat more","Sleep late"],0]},
+{t:"مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",e:"Whoever believes in Allah and the Last Day, let him say something good or stay silent.",r:"Bukhari 6018",q:["If you have nothing good to say, you should…",["Stay quiet","Say it anyway","Shout"],0]},
+{t:"يَسِّرُوا وَلاَ تُعَسِّرُوا، وَبَشِّرُوا وَلاَ تُنَفِّرُوا",e:"Make things easy and do not make them hard. Give good news and do not drive people away.",r:"Bukhari 69",q:["This hadith tells us to make things…",["Easy for people","Hard for people"],0]},
+{t:"الْكَلِمَةُ الطَّيِّبَةُ صَدَقَةٌ",e:"A good word is a charity.",r:"Bukhari 2989",q:["Saying a kind word to someone is…",["A charity (sadaqah)","Nothing","A waste of time"],0]},
+{t:"مَنْ لاَ يَرْحَمُ لاَ يُرْحَمُ",e:"Whoever does not show mercy will not be shown mercy.",r:"Bukhari 5997",q:["If we want Allah's mercy, we should…",["Be merciful to others","Be rough with others"],0]},
+{t:"لَيْسَ الشَّدِيدُ بِالصُّرَعَةِ، إِنَّمَا الشَّدِيدُ الَّذِي يَمْلِكُ نَفْسَهُ عِنْدَ الْغَضَبِ",e:"The strong person is not the one who wins at wrestling. The strong person is the one who controls himself when angry.",r:"Bukhari 6114",q:["Who is truly strong?",["The one who controls himself when angry","The one who wins every fight","The one with big muscles"],0]},
+{t:"يَا غُلاَمُ، سَمِّ اللَّهَ، وَكُلْ بِيَمِينِكَ، وَكُلْ مِمَّا يَلِيكَ",e:"The Prophet ﷺ said to a boy: \"Young boy, say Bismillah, eat with your right hand, and eat from what is in front of you.\"",r:"Bukhari 5376",q:["How many eating manners did the Prophet ﷺ teach the boy?",["3","1","5"],0]},
+{t:"مَنْ يُرِدِ اللَّهُ بِهِ خَيْرًا يُفَقِّهْهُ فِي الدِّينِ",e:"When Allah wants good for someone, He gives him understanding of the religion.",r:"Bukhari 71",q:["Learning about Islam is a sign that Allah wants…",["Good for you","Nothing"],0]},
+{t:"بَلِّغُوا عَنِّي وَلَوْ آيَةً",e:"Pass on (what you learn) from me, even if it is one verse.",r:"Bukhari 3461",q:["How much should we share of what we learn?",["Even one verse","Nothing","Only if we know everything"],0]},
+{t:"نِعْمَتَانِ مَغْبُونٌ فِيهِمَا كَثِيرٌ مِنَ النَّاسِ: الصِّحَّةُ وَالْفَرَاغُ",e:"There are two blessings that many people waste: health and free time.",r:"Bukhari 6412",q:["Which two blessings do many people waste?",["Health and free time","Money and cars","Food and water"],0]},
+{t:"أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ",e:"The deeds most loved by Allah are the ones done regularly, even if they are small.",r:"Bukhari 6464",q:["Which deeds does Allah love most?",["Regular ones, even if small","Big ones done once"],0]},
+{t:"اتَّقُوا النَّارَ وَلَوْ بِشِقِّ تَمْرَةٍ",e:"Protect yourselves from the Fire, even by giving half a date in charity.",r:"Bukhari 1417",q:["Even a very small charity, like half a date…",["Counts and protects you","Does not matter"],0]},
+{t:"كُلُّ مَعْرُوفٍ صَدَقَةٌ",e:"Every good deed is a charity.",r:"Bukhari 6021",q:["Helping dad carry bags is…",["A charity","Nothing special"],0]},
+{t:"إِنَّ الصِّدْقَ يَهْدِي إِلَى الْبِرِّ، وَإِنَّ الْبِرَّ يَهْدِي إِلَى الْجَنَّةِ",e:"Truthfulness leads to goodness, and goodness leads to Paradise.",r:"Bukhari 6094",q:["Where does telling the truth lead?",["To goodness, then Paradise","To trouble"],0]},
+{t:"مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ",e:"Whoever prays the two cool prayers (Fajr and Asr) will enter Paradise.",r:"Bukhari 574",q:["What are \"the two cool prayers\"?",["Fajr and Asr","Dhuhr and Maghrib","Maghrib and Isha"],0]},
+{t:"الْمُؤْمِنُ لِلْمُؤْمِنِ كَالْبُنْيَانِ يَشُدُّ بَعْضُهُ بَعْضًا",e:"Believers are like a building: each part holds up the other (like LEGO bricks locked together).",r:"Bukhari 481",q:["Believers are like…",["A building where each part holds the other","Strangers","Cars racing each other"],0]}
+];
+
 /* ---------- STATE ---------- */
-const KEY="rayanDailyLearning_v1";
-let S={day:0,doneDates:{},ans:{},lastDate:null};
+const KEY="rayanDailyLearning_v2";
+let S={day:0,doneDates:{},ans:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
-const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const T=ymd(new Date());
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
-
-/* move to next day when previous day is finished and it's a new date */
-const T=today();
-function dayDone(i){const a=S.ans[i];return a&&a.love&&a.love.done&&a.ar&&a.ar.done&&a.qu&&a.qu.done&&a.su&&a.su.done;}
+const PK=["love","ar","qu","ha"];
+function dayDone(i){const a=S.ans[i];return !!a&&PK.every(p=>a[p]&&a[p].done);}
 if(dayDone(S.day)&&S.doneDates[S.day]!==T)S.day++;
 save();
-const DI=S.day%DAYS.length, D=DAYS[DI];
+const DI=S.day%DAYS.length, D=DAYS[DI], X=EXTRA[DI], H=HAD[DI];
+const WORDS=D.ar.w.concat(X.w);
+const LOVEQ=[D.love.q].concat(X.lq);
+const ARQ=[D.ar.q,["What does "+X.w[0][0]+" mean?",WORDS.slice(0,4).map(w=>w[1]).sort(),0],["Which word means \""+X.w[1][1]+"\"?",WORDS.map(w=>w[0]),4]];
+ARQ[1][2]=ARQ[1][1].indexOf(X.w[0][1]);
+if(ARQ[1][2]<0){ARQ[1][1][3]=X.w[0][1];ARQ[1][2]=3;}
 const A=S.ans[S.day]||(S.ans[S.day]={date:T});
-let cur=0;
+const PARTS=[["love","🚗 Cars & Code",8],["ar","✍️ Arabic",10],["qu","📖 Quran",7],["ha","🌙 Hadith & Sunnah",7],["end","📨 Send to dad",0]];
+let cur=0,timer=null;
 
-function stars(){let n=0;for(const k in S.ans)for(const p of["love","ar","qu","su"])if(S.ans[k][p]&&S.ans[k][p].done)n++;return n;}
-function streak(){const ds=Object.values(S.doneDates).sort();let s=0,d=new Date();for(;;){const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(ds.includes(k)){s++;d.setDate(d.getDate()-1);}else if(s===0&&k===T){d.setDate(d.getDate()-1);}else break;}return s;}
+function stars(){let n=0;for(const k in S.ans)for(const p of PK)if(S.ans[k][p]&&S.ans[k][p].done)n++;return n;}
+function streak(){const ds=Object.values(S.doneDates);let s=0,d=new Date();if(!ds.includes(ymd(d)))d.setDate(d.getDate()-1);while(ds.includes(ymd(d))){s++;d.setDate(d.getDate()-1);}return s;}
 function head(){document.getElementById("sDay").textContent="📅 Day "+(S.day+1);document.getElementById("sStars").textContent="⭐ "+stars()+" stars";document.getElementById("sStreak").textContent="🔥 "+streak()+"-day streak";}
-
-const PARTS=[["love","🚗 Cars & Code","8 min"],["ar","✍️ Arabic","10 min"],["qu","📖 Quran","7 min"],["su","🌙 Sunnah","5 min"],["end","📨 Send to dad",""]];
+function P(p){return A[p]||(A[p]={});}
 function tabs(){const t=document.getElementById("tabs");t.innerHTML="";PARTS.forEach((p,i)=>{const b=el("button","tab"+(i===cur?" on":"")+(A[p[0]]&&A[p[0]].done?" done":""),p[1]);b.type="button";b.onclick=()=>{cur=i;render();};t.appendChild(b);});}
 
-function mcq(box,part,q){
-  const a=A[part]||(A[part]={});
-  const d=el("div","q");d.appendChild(el("div","lbl",q[0]));
+function mcq(box,part,q,key){
+  const a=P(part);const d=el("div","q");d.appendChild(el("div","lbl",q[0]));
   const o=el("div","opts"),fb=el("div","fb");
-  const btns=q[1].map((txt,i)=>{const b=el("button","opt",txt);b.type="button";b.onclick=()=>{a.pick=i;a.right=i===q[2];save();show();check();};o.appendChild(b);return b;});
-  function show(){if(a.pick==null)return;btns.forEach((b,i)=>{b.disabled=true;if(i===q[2])b.classList.add("right");else if(i===a.pick)b.classList.add("wrong");});fb.className="fb "+(a.right?"ok":"no");fb.textContent=a.right?"✅ Correct!":"❌ Not this time. The green one is right. Remember it!";}
+  let seed=0;for(const ch of (S.day+part+key+q[0]))seed=(seed*31+ch.charCodeAt(0))>>>0;const order=q[1].map((_,i)=>i).sort((x,y)=>((seed^(x*2654435761))>>>0)%97-((seed^(y*2654435761))>>>0)%97);const btns=[];order.forEach(i=>{const b=el("button","opt",q[1][i]);b.type="button";b.onclick=()=>{a[key]=i;save();show();check();};o.appendChild(b);btns[i]=b;});
+  function show(){if(a[key]==null)return;btns.forEach((b,i)=>{b.disabled=true;if(i===q[2])b.classList.add("right");else if(i===a[key])b.classList.add("wrong");});const ok=a[key]===q[2];fb.className="fb "+(ok?"ok":"no");fb.textContent=ok?"✅ Correct!":"❌ Not this time. The green one is right. Remember it!";}
   show();d.appendChild(o);d.appendChild(fb);box.appendChild(d);
 }
-function area(box,part,key,label,rtl){
-  const a=A[part]||(A[part]={});const d=el("div","q");d.appendChild(el("div","lbl",label));
-  const t=el("textarea",rtl?"ar":"");if(rtl)t.dir="rtl";t.value=a[key]||"";t.oninput=()=>{a[key]=t.value;save();check();};d.appendChild(t);box.appendChild(d);
+function area(box,part,key,label,min,rtl){
+  const a=P(part);const d=el("div","q");d.appendChild(el("div","lbl",label));
+  const t=el("textarea",rtl?"ar":"");if(rtl)t.dir="rtl";t.value=a[key]||"";
+  const n=el("div","note");const upd=()=>{const L=(a[key]||"").trim().length;n.textContent=min?(L>=min?"✅ Long enough":"Write more: "+L+" / "+min+" letters"):"";};
+  t.oninput=()=>{a[key]=t.value;save();upd();check();};upd();d.appendChild(t);d.appendChild(n);box.appendChild(d);
 }
 function tick(box,part,key,label){
-  const a=A[part]||(A[part]={});const l=el("label","chk");const c=el("input");c.type="checkbox";c.checked=!!a[key];c.onchange=()=>{a[key]=c.checked;save();check();};l.appendChild(c);l.appendChild(el("span",null,label));box.appendChild(l);
+  const a=P(part);const l=el("label","chk");const c=el("input");c.type="checkbox";c.checked=!!a[key];c.onchange=()=>{a[key]=c.checked;save();check();};l.appendChild(c);l.appendChild(el("span",null,label));box.appendChild(l);
 }
+function len(p,k,m){return ((A[p]&&A[p][k])||"").trim().length>=m;}
+function has(p,...ks){return ks.every(k=>A[p]&&A[p][k]!=null&&A[p][k]!==false);}
 let checkFn=()=>{};
 function check(){checkFn();}
 
-function finishBtn(box,part,ready){
-  const r=el("div","row");const b=el("button","btn g","✅ Done with this part");b.type="button";
-  checkFn=()=>{b.disabled=!ready();};checkFn();
-  b.onclick=()=>{A[part].done=true;if(dayDone(S.day))S.doneDates[S.day]=T;save();cur=Math.min(cur+1,PARTS.length-1);render();};
-  r.appendChild(b);box.appendChild(r);
+function finishBtn(box,part,mins,ready){
+  const a=P(part);const need=mins*60;
+  const tm=el("div","note");const r=el("div","row");const b=el("button","btn g","✅ Done with this part");b.type="button";
+  const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  checkFn=()=>{const s=a.secs||0;const timeOk=a.done||s>=need;tm.textContent=a.done?"⏱ Finished in "+fmt(s):(timeOk?"⏱ Time done: "+fmt(s):"⏱ Take your time: "+fmt(s)+" / "+fmt(need)+" (the button opens when the time is up)");b.disabled=!!a.done||!(timeOk&&ready());if(a.done)b.textContent="⭐ Part finished";};
+  clearInterval(timer);
+  if(!a.done)timer=setInterval(()=>{if(document.hidden)return;a.secs=(a.secs||0)+1;if(a.secs%5===0)save();checkFn();},1000);
+  checkFn();
+  b.onclick=()=>{a.done=true;clearInterval(timer);if(dayDone(S.day))S.doneDates[S.day]=T;save();cur=Math.min(cur+1,PARTS.length-1);render();};
+  box.appendChild(tm);r.appendChild(b);box.appendChild(r);
 }
 
 function render(){
-  head();tabs();const pg=document.getElementById("page");pg.innerHTML="";
-  const p=PARTS[cur][0];const c=el("div","card");pg.appendChild(c);
-  if(p!=="end"){c.appendChild(el("h2",null,PARTS[cur][1]));c.appendChild(el("div","time","About "+PARTS[cur][2]));}
+  clearInterval(timer);head();tabs();const pg=document.getElementById("page");pg.innerHTML="";
+  const [p,title,mins]=PARTS[cur];const c=el("div","card");pg.appendChild(c);
+  if(p!=="end"){c.appendChild(el("h2",null,title));c.appendChild(el("div","time","At least "+mins+" minutes"));}
   if(p==="love"){
-    c.appendChild(el("div","fact",D.love.f));mcq(c,"love",D.love.q);area(c,"love","open","🛠️ Challenge: "+D.love.o);
-    finishBtn(c,"love",()=>A.love&&A.love.pick!=null&&(A.love.open||"").trim().length>=10);
+    c.appendChild(el("div","fact",D.love.f));
+    LOVEQ.forEach((q,i)=>mcq(c,"love",q,"q"+i));
+    area(c,"love","open","🛠️ Challenge: "+D.love.o+" (answer in 2–3 full sentences)",60);
+    tick(c,"love","build","I built or coded something for 10 minutes today 🧱💻");
+    area(c,"love","buildWhat","What did you build or code? What problem did you fix?",30);
+    finishBtn(c,"love",mins,()=>has("love","q0","q1","q2","build")&&len("love","open",60)&&len("love","buildWhat",30));
   }else if(p==="ar"){
-    c.appendChild(el("div","lbl","Today's 3 words:"));
-    const w=el("div","words");D.ar.w.forEach(([a,e])=>{const x=el("div","word ar",a);x.appendChild(el("small",null,e));w.appendChild(x);});c.appendChild(w);
-    tick(c,"ar","paper","I wrote each word 3 times on paper, neatly ✏️");
+    c.appendChild(el("div","lbl","Today's 5 words:"));
+    const w=el("div","words");WORDS.forEach(([a,e])=>{const x=el("div","word ar",a);x.appendChild(el("small",null,e));w.appendChild(x);});c.appendChild(w);
+    tick(c,"ar","paper","I wrote each word 5 times on paper, neatly ✏️");
     c.appendChild(el("div","lbl","Today's sentence:"));
     c.appendChild(el("div","fact ar",D.ar.s));c.appendChild(el("div","note","Meaning: "+D.ar.se));
     tick(c,"ar","read","I read the sentence out loud to dad 🗣️");
-    area(c,"ar","typed","Copy the sentence here (Arabic keyboard), or write it on paper and show dad:",true);
-    tick(c,"ar","sentPaper","I wrote the sentence on paper");
-    mcq(c,"ar",D.ar.q);
-    finishBtn(c,"ar",()=>A.ar&&A.ar.paper&&A.ar.read&&(A.ar.typed||A.ar.sentPaper)&&A.ar.pick!=null);
+    tick(c,"ar","dict","DICTATION: dad read the sentence, and I wrote it on paper WITHOUT looking 👂✏️");
+    area(c,"ar","mist","How many mistakes did you make in the dictation? Which letters?",1);
+    area(c,"ar","own","Write YOUR OWN sentence in Arabic using 2 of today's words (Arabic keyboard, or on paper and copy it here):",8,true);
+    ARQ.forEach((q,i)=>mcq(c,"ar",q,"q"+i));
+    finishBtn(c,"ar",mins,()=>has("ar","paper","read","dict","q0","q1","q2")&&len("ar","mist",1)&&len("ar","own",8));
   }else if(p==="qu"){
     const q=D.qu;c.appendChild(el("div","ar",q.n));
     c.appendChild(el("div","lbl",q.e+" — \""+q.m+"\""+(q.v?" · "+q.v+" verses":"")));
     c.appendChild(el("div","fact",q.f));
-    if(q.v)tick(c,"qu","recite","I recited (or listened to) this surah 3 times 🎧");
-    else tick(c,"qu","recite","I told dad this story in my own words 🗣️");
-    mcq(c,"qu",q.q);
-    area(c,"qu","learn","What is ONE thing you learned from this today?");
-    finishBtn(c,"qu",()=>A.qu&&A.qu.recite&&A.qu.pick!=null&&(A.qu.learn||"").trim().length>=5);
-  }else if(p==="su"){
-    c.appendChild(el("div","lbl","Sunnah of the day:"));c.appendChild(el("div","fact",D.su.t));
-    mcq(c,"su",D.su.q);
-    tick(c,"su","plan","I will do this sunnah today, in sha Allah 🤲");
-    area(c,"su","how","When and where will you do it today?");
-    finishBtn(c,"su",()=>A.su&&A.su.pick!=null&&A.su.plan&&(A.su.how||"").trim().length>=3);
+    if(q.v){
+      tick(c,"qu","listen","I listened to this surah 3 times, following the mushaf 🎧📖");
+      tick(c,"qu","recite","I recited it 5 times by myself");
+      tick(c,"qu","dad","DAD: Rayan recited it to me from memory ✔️ (dad ticks this)");
+    }else{
+      tick(c,"qu","listen","I read the story of Prophet Nuh in the Quran or a book with dad 📖");
+      tick(c,"qu","recite","I told dad the whole story in my own words 🗣️");
+      tick(c,"qu","dad","DAD: Rayan told me the story correctly ✔️ (dad ticks this)");
+    }
+    mcq(c,"qu",q.q,"q0");
+    area(c,"qu","learn","What is the lesson of this surah for YOU? (2 sentences)",40);
+    finishBtn(c,"qu",mins,()=>has("qu","listen","recite","dad","q0")&&len("qu","learn",40));
+  }else if(p==="ha"){
+    c.appendChild(el("div","lbl","📜 Hadith of the day ("+H.r+"):"));
+    c.appendChild(el("div","fact ar",H.t));
+    c.appendChild(el("div","note","Meaning: "+H.e));
+    tick(c,"ha","readH","I read the hadith out loud 3 times 🗣️");
+    tick(c,"ha","memH","I memorized it");
+    tick(c,"ha","dadH","DAD: Rayan said the hadith to me from memory ✔️ (dad ticks this)");
+    mcq(c,"ha",H.q,"q0");
+    area(c,"ha","applyH","How will you act on this hadith today? Give a real example.",40);
+    c.appendChild(el("div","lbl","🌙 Sunnah to do today:"));c.appendChild(el("div","fact",D.su.t));
+    mcq(c,"ha",D.su.q,"q1");
+    tick(c,"ha","plan","I will do this sunnah today, in sha Allah 🤲");
+    if(S.day>0){const y=S.ans[S.day-1];const yd=DAYS[(S.day-1)%DAYS.length];area(c,"ha","yest","Yesterday's sunnah was: \""+yd.su.t+"\" Did you do it? What happened?",15);}
+    finishBtn(c,"ha",mins,()=>has("ha","readH","memH","dadH","q0","q1","plan")&&len("ha","applyH",40)&&(S.day===0||len("ha","yest",15)));
   }else{
     const done=dayDone(S.day);
     c.classList.add("center");
     c.appendChild(el("div","big",done?"🏆":"⏳"));
     c.appendChild(el("h2",null,done?"Day "+(S.day+1)+" finished! Great job, Rayan!":"Finish all 4 parts first"));
     c.appendChild(el("p",null,done?"Send today's answers to dad. Tomorrow a new day opens.":"You still have parts without a ⭐."));
-    const txt=report();const pre=el("pre",null,txt);c.appendChild(pre);
+    const txt=report();c.appendChild(el("pre",null,txt));
     const r=el("div","row");r.style.justifyContent="center";
     const dl=el("button","btn","💾 Save answers file");dl.type="button";
     const cp=el("button","btn g","📋 Copy answers");cp.type="button";
     const m=el("div","msg");
-    dl.onclick=()=>{const b=new Blob([txt],{type:"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="Rayan-day-"+(S.day+1)+"-"+T+".txt";document.body.appendChild(a);a.click();a.remove();m.textContent="Saved in Downloads. Email it to dad or show him.";};
-    cp.onclick=()=>{navigator.clipboard?navigator.clipboard.writeText(txt).then(()=>m.textContent="Copied! Paste it in a message to dad.",()=>m.textContent="Select the text and press Ctrl+C."):m.textContent="Select the text and press Ctrl+C.";};
+    dl.onclick=()=>{const b=new Blob([txt],{type:"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="Rayan-day-"+(S.day+1)+"-"+T+".txt";document.body.appendChild(a);a.click();a.remove();m.textContent="Saved in Downloads. Send it to dad or show him.";};
+    cp.onclick=()=>{navigator.clipboard?navigator.clipboard.writeText(txt).then(()=>m.textContent="Copied! Paste it in a message to dad.",()=>m.textContent="Select the text and copy it."):m.textContent="Select the text and copy it.";};
     r.appendChild(dl);r.appendChild(cp);c.appendChild(r);c.appendChild(m);
   }
 }
 
 function report(){
-  const L=[],a=A,yn=v=>v?"yes":"no",mc=(x,q)=>x&&x.pick!=null?(q[1][x.pick]+(x.right?" (correct)":" (wrong; correct: "+q[1][q[2]]+")")):"—";
-  L.push("RAYAN DAILY LEARNING — Day "+(S.day+1)+" — "+(a.date||T));
+  const L=[],yn=v=>v?"yes":"no",g=(p,k)=>(A[p]&&A[p][k])||"—";
+  const mc=(p,k,q)=>{const v=A[p]&&A[p][k];return v==null?"—":q[1][v]+(v===q[2]?" (correct)":" (wrong; correct: "+q[1][q[2]]+")");};
+  const tm=p=>{const s=(A[p]&&A[p].secs)||0;return Math.floor(s/60)+" min";};
+  L.push("RAYAN DAILY LEARNING — Day "+(S.day+1)+" — "+(A.date||T));
   L.push("Stars total: "+stars()+" · Streak: "+streak()+" days","");
-  L.push("🚗 CARS & CODE: "+D.love.q[0]+" → "+mc(a.love,D.love.q));
-  L.push("Challenge: "+D.love.o);L.push("Answer: "+((a.love&&a.love.open)||"—"),"");
-  L.push("✍️ ARABIC: words "+D.ar.w.map(x=>x[0]).join("، ")+" · wrote 3x on paper: "+yn(a.ar&&a.ar.paper)+" · read sentence aloud: "+yn(a.ar&&a.ar.read));
-  L.push("Sentence: "+D.ar.s+" · copied: "+((a.ar&&a.ar.typed)||(a.ar&&a.ar.sentPaper?"on paper":"—")));
-  L.push(D.ar.q[0]+" → "+mc(a.ar,D.ar.q),"");
-  L.push("📖 QURAN: "+D.qu.e+" · recited/told: "+yn(a.qu&&a.qu.recite));
-  L.push(D.qu.q[0]+" → "+mc(a.qu,D.qu.q));L.push("Learned: "+((a.qu&&a.qu.learn)||"—"),"");
-  L.push("🌙 SUNNAH: "+D.su.t);L.push(D.su.q[0]+" → "+mc(a.su,D.su.q));
-  L.push("Will do it: "+yn(a.su&&a.su.plan)+" · when/where: "+((a.su&&a.su.how)||"—"));
+  L.push("🚗 CARS & CODE ("+tm("love")+")");LOVEQ.forEach((q,i)=>L.push("  "+q[0]+" → "+mc("love","q"+i,q)));
+  L.push("  Challenge: "+g("love","open"));L.push("  Built/coded 10 min: "+yn(A.love&&A.love.build)+" — "+g("love","buildWhat"),"");
+  L.push("✍️ ARABIC ("+tm("ar")+"): words "+WORDS.map(x=>x[0]).join("، "));
+  L.push("  Wrote 5x: "+yn(A.ar&&A.ar.paper)+" · read aloud: "+yn(A.ar&&A.ar.read)+" · dictation: "+yn(A.ar&&A.ar.dict)+" · mistakes: "+g("ar","mist"));
+  L.push("  Own sentence: "+g("ar","own"));ARQ.forEach((q,i)=>L.push("  "+q[0]+" → "+mc("ar","q"+i,q)));L.push("");
+  L.push("📖 QURAN ("+tm("qu")+"): "+D.qu.e+" · listened: "+yn(A.qu&&A.qu.listen)+" · recited: "+yn(A.qu&&A.qu.recite)+" · DAD checked: "+yn(A.qu&&A.qu.dad));
+  L.push("  "+D.qu.q[0]+" → "+mc("qu","q0",D.qu.q));L.push("  Lesson: "+g("qu","learn"),"");
+  L.push("🌙 HADITH ("+tm("ha")+"): "+H.r+" — "+H.e);
+  L.push("  Read 3x: "+yn(A.ha&&A.ha.readH)+" · memorized: "+yn(A.ha&&A.ha.memH)+" · DAD heard it: "+yn(A.ha&&A.ha.dadH));
+  L.push("  "+H.q[0]+" → "+mc("ha","q0",H.q));L.push("  Will act on it: "+g("ha","applyH"));
+  L.push("  Sunnah: "+D.su.t+" → "+mc("ha","q1",D.su.q)+" · will do: "+yn(A.ha&&A.ha.plan));
+  if(S.day>0)L.push("  Yesterday's sunnah: "+g("ha","yest"));
   return L.join("\n");
 }
 render();
